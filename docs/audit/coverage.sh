@@ -9,6 +9,7 @@
 #   <module>/index.html   rapport HTML par module
 #   <module>.csv          couverture par classe
 #   zero.txt              classes de premier niveau jamais exécutées (docs/audit/coverage.py)
+#   branches.txt          classes de calcul, hors IHM, par branches non couvertes (docs/audit/branches.py)
 # Les classes sont lues dans target/classes de chaque module : elles doivent correspondre à celles qui ont
 # tourné (sinon JaCoCo signale « Execution data … does not match » et compte la classe à 0 %).
 set -e
@@ -26,5 +27,6 @@ for m in budgetview/bv_desktop budgetview/bv_shared globs prevayler; do
     --csv "$OUT/$name.csv" --html "$OUT/$name" --quiet
 done
 python3 -I docs/audit/coverage.py "$OUT"/*.csv > "$OUT/zero.txt"
+python3 -I docs/audit/branches.py "$OUT"/*.csv > "$OUT/branches.txt"
 head -20 "$OUT/zero.txt"
-echo "… détail : $OUT/zero.txt"
+echo "… détail : $OUT/zero.txt, et $OUT/branches.txt pour les branches"

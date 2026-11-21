@@ -1,8 +1,7 @@
 # Tests unitaires : sondage et chantier à ouvrir
 
-**État : chantier non commencé.** À lancer une fois terminé le chantier de simplification
-([audit-code.md](audit-code.md)), selon la stratégie ci-dessous. Ce document consigne le sondage du 2026-11-18 et ce qu'il reste
-à faire pour passer d'un sondage à un diagnostic.
+**État : chantier ouvert le 2026-11-21**, le chantier de simplification ([audit-code.md](audit-code.md)) étant
+terminé. Ce document consigne le sondage du 2026-11-18, la mesure du lot A et l'avancement des lots (« Chantier proposé »).
 
 ## Quand le faire : après l'audit, sauf exception ciblée
 
@@ -99,8 +98,13 @@ essayés). Mais :
 - `isContinuousSequence` lève `ArrayIndexOutOfBoundsException` sur un tableau vide
   (appelant : `MonthListStringifier`).
 - `toDate(202402, 31)` déborde en silence sur le 2 mars.
-- Non testés : `getLastDayNumber`, `getDay(jour, mois)`, `toDate`, `getMonthId`, `offset`,
-  `isContinuousSequence`, `yearRange`, `toString`, et tous les libellés.
+- Non testés : `offset`, `isContinuousSequence`, `yearRange`, `toString`, et tous les libellés.
+  `getLastDayNumber`, `getDay`, `toDate` et `getMonthId` le sont depuis l'audit 3f
+  (`testSameResultsAsLenientCalendar`, comparaison au `Calendar` d'origine).
+
+**Revérifié le 2026-11-21** (lot 0), après la réécriture de `Month` en `java.time` (audit 3f) : les quatre points
+ci-dessus demeurent à l'identique. Le débordement de `toDate` est désormais délibéré et commenté (« comme le Calendar
+d'origine ») : le corriger reviendrait à vérifier qu'aucun appelant ne compte dessus.
 
 ### Lecteur CSV (`CsvReader`)
 
@@ -122,22 +126,73 @@ Relevé en audit 5a (2026-11-21), en réactivant `TimeViewPanelUISpecTest.testMo
   `getSelectable(x, y)` semble avoir voulu ramener un `x` hors champ dans le panneau, mais compare `y` à la largeur
   (code de 2008). Le test glisse désormais jusqu'au bord intérieur ; le cas hors du bord n'est pas testé.
 
+## Mesure du lot A
+
+Faite le 2026-11-21 : suite `bv_desktop` sous JaCoCo en **6 min 27** (3 JVM), 1 029 tests. 3 échecs sous la charge de
+JaCoCo (`BudgetSummaryViewTest` ×2 par délai dépassé, `ProjectManagementTest` ×1), verts relancés seuls : instables,
+sans effet notable sur la mesure.
+
+**Critère « hors IHM »** de `branches.py` : le source n'importe ni `javax.swing` ni `java.awt`, `java.awt.*` ou
+`Window` seuls tolérés (`OfxImporter` et `ImportSession` reçoivent la fenêtre parente d'un dialogue). Un filtre par
+paquet ne marche pas : `desktop/` contient aussi la migration des données et les étapes d'import.
+
+**Leçon principale : la couverture des branches ne désigne pas les défauts du sondage.** Les classes en défaut sont
+presque entièrement couvertes : `CsvReader` 52/52 branches, `Amounts` 71/76, `Month` 52/58, `QifParser` 36/50. Leurs
+défauts tiennent à des **valeurs d'entrée** jamais essayées (`"12,50-"`, guillemets doublés, ventilation tronquée), pas
+à des branches jamais prises. La mesure sert à trouver les zones jamais essayées ; les cas limites restent à chercher
+par sondage, lot par lot.
+
+Classes de calcul aux branches les moins couvertes (`bv_desktop`, `bv_shared`, hors cloud et Budgea gardés sans test) :
+
+| Classe | Branches couvertes | Méthodes en cause |
+|---|---|---|
+| `model.Series` | 62/131 | `isValidMonth`, `isSeriesForAccounts`, `isValid`, `delete`, `isTransferToExternal` |
+| `model.Account` | 95/146 | `areNoneImported` (18 manquées), `getMultiplierForInOrOutputOfTheAccount`, `adjustMirror` |
+| `model.Transaction` | 58/106 | `anonymise`, `getAllSortedByPositionDate`, `isOpenCloseAccount`, `isSplitTransaction` |
+| `desktop.model.SeriesShape`, `SeriesStat` | 112/158, 64/94 | |
+| `model.UserPreferences` | 17/50 | |
+| `io.importer.ImportSession` | 74/106 | `loadFile`, `setCurrentImport`, `readNext` |
+| `io.importer.ofx.OfxImporter` | 103/116 | |
+| `desktop.series.upgrade.SeriesUpgradeV40` | 68/90 | migration des données d'avant la 4.0 |
+
+Triggers : bien couverts par les tests fonctionnels (`com.budgetview.triggers` à 90,7 % des branches ;
+`PositionTrigger` 260/292, `PlannedTransactionCreationTrigger` 201/222, `BudgetStatTrigger` 133/146). Ce qui leur
+manque est un test unitaire lisible, pas des cas jamais exécutés : lot F2 maintenu, après le lot M.
+
+Hors `bv_desktop` : `globs` `model.impl` (94/423 branches) et `model.repository` (220/350) sont les plus gros manques,
+mais `globs` a sa propre suite (813 tests), non mesurée ici : la mesure ne compte que ce qu'exécute `bv_desktop`.
+
 ## Chantier proposé
 
+**État au 2026-11-21 : ouvert**, l'audit étant terminé. Ordre et décisions arrêtés avec Matthieu ce jour.
 À découper en petits lots, comme l'audit. Avant de corriger un comportement, consulter l'aide
 utilisateur de `bv_website` (formats d'import acceptés) pour trancher ce qui est voulu.
 
-- [ ] **A. Mesurer** : `mvn -Pcoverage test -pl budgetview/bv_desktop` (~14 min) puis
-  `docs/audit/coverage.sh`. Lister les classes de calcul (hors `desktop/`) les moins couvertes en
-  branches : c'est cette liste, et non le sondage, qui doit fixer les priorités.
+Méthode par lot : un commit de tests de caractérisation (verts, défauts compris), puis un commit par
+correction, qui change l'assertion concernée ; suite complète avant et après.
+
+Décisions du 2026-11-21 :
+- **Montants** : `12,50-` (signe en fin) et `(12,50)` (notation comptable) sont **acceptés comme négatifs**.
+- **Tests de `bv_shared`** : créer `bv_shared/src/test` et y déplacer `AmountsTest`.
+- **Ordre** : celui ci-dessous. OFX et triggers passent avant CSV et QIF, formats que Matthieu n'utilise pas.
+
+- [x] **0. Remise à jour** : refaire la sonde de `Month`, réécrit en `java.time` en audit 3f. Fait le 2026-11-21 :
+  rien n'a changé (voir « Dates »).
+- [x] **A. Mesurer** : `mvn -Pcoverage test -pl budgetview/bv_desktop` puis `docs/audit/coverage.sh`, qui écrit
+  `branches.txt` (`docs/audit/branches.py`) : classes de calcul, hors IHM, par branches non couvertes. Fait le
+  2026-11-21, résultats ci-dessous (« Mesure du lot A »). Ordre ajusté : lot M ajouté après F1.
+- [ ] **C. Montants** : signe en fin, parenthèses, `"-"` ; compléter `AmountsTest` (déplacé dans
+  `bv_shared`) ; ne garder qu'un de `sameSign` et `isSameSign`.
+- [ ] **F1. Import OFX et doublons** : sonder puis tester `OfxImporter`, `ImportSession` et `TransactionFilter`.
+- [ ] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
+  `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
+  `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A.
+- [ ] **F2. Triggers** : budgets, soldes, opérations prévues.
+- [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`.
-- [ ] **C. Montants** : décider du comportement voulu pour le signe en fin, les parenthèses et
-  `"-"` ; compléter `AmountsTest` ; trancher entre `sameSign` et `isSameSign`.
-- [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
 - [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).
-- [ ] **F. Sonder ce qui ne l'a pas été**, dans l'ordre : triggers, `TransactionFilter`
-  (doublons), import OFX/JSON, migration des données (`model/upgrade`).
+- [ ] **F3. Migration des données** (`model/upgrade`), et import JSON.
 
 ## Refaire la sonde
 
