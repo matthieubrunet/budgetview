@@ -145,6 +145,30 @@ puis effacé, compte créé par l'import calé sur le solde importé).
 Code mort relevé en lisant `PositionTrigger`, non supprimé : listes `tmp` de `computeTotalPosition`, visiteur
 `ExtractDate` dont le résultat n'est pas lu, champs `firstDate`, `lastDate` et `isImport` de `TransactionChangeSetVisitor`.
 
+### Opérations prévues (`PlannedTransactionCreationTrigger`, `SeriesShapeTrigger`)
+
+**Lot F2b fait le 2026-11-21** : `PlannedTransactionsTest` (13 tests), sur `AllTriggersTestCase`, réglages d'un
+utilisateur (opérations multiples, 10 périodes par mois, profil appris sur 3 mois). Enveloppes créées comme par
+`SeriesEditionDialog` : sur « tous les comptes courants », budgets mensuels de `SeriesBudgetTrigger` dans le même change
+set. `PlannedTransactionCreationTriggerTest` (ancienne base) ne visait qu'un compte précis.
+
+Sans défaut : reste du mois prévu le 15 sans historique ; profil appris des mois précédents (deux courses par mois →
+deux opérations, la première déjà passée ramenée au jour de la dernière opération) ; dépassement (plus rien de prévu, le
+mois en cours entre dans le profil dès 90 % dépensés) ; partage entre comptes courants, à parts égales sans historique,
+puis selon les trois derniers mois, avec report sur l'autre compte quand l'un dépasse sa part ; date fixe ; mois
+désactivé ; montant changé pour un mois ; virement vers l'épargne prévu des deux côtés.
+
+| Constat | Suite donnée |
+|---|---|
+| Compte **clos en cours de mois** (le 10 mai) : il reçoit encore sa part du mois (le 15), que l'opération de clôture, repoussée au 15, reprend. Le total des comptes courants exclut le compte clos : la prévision de mai ne voit que 150 des 300 € de l'enveloppe | **défaut figé**, à trancher : `AccountMatchers.activeMainAccountsForPlannedTransactions` compare des mois, pas des jours |
+| Opération **unique par mois absente le dernier mois** (facture payée le 22 février, rien en mars) : prévue le 15 au lieu du 22 | **défaut figé**, à trancher : `SeriesShapeTrigger.updateForSingleOp` recopie le jour dans le dernier mois sans son total, resté à 0, et le profil est écarté. La branche du 3e mois lit en outre `amountForMonth2[day3]` au lieu de `amountForMonth3` (masqué par le même défaut) |
+| Dépense payée par **carte à débit différé** (100 en avril sur les courses) : non déduite, 300 restent prévus sur le compte courant, la prévision d'avril compte 400 de courses | **défaut figé**, à trancher : la répartition ne déduit que ce qu'ont dépensé les comptes qui la reçoivent ; une carte en est exclue. Même cause pour un compte clos qu'on exclurait de son mois de clôture |
+| Avant toute opération, les mois passés ont aussi leurs opérations prévues (dernier mois d'opérations à 0) | figé : elles disparaissent à la première opération (`CurrentMonthTrigger`) |
+| Virement : le jour saisi sur la série (`Series.DAY`) n'est pas suivi ; sans historique, prévu le 15 | figé |
+| Mode « une seule opération prévue » (`UserPreferences.MULTIPLE_PLANNED` à faux) : vrai par défaut, forcé à vrai par `UpgradeTrigger` (jar < 54), absent des options de dev | **code mort**, non testé à dessein : branche `else` de `updatePlannedTransactions` et `createPlannedTransaction(Glob, …)` public. À supprimer |
+
+`levelPlannedWhenExceeded` (report entre comptes) garde son test dédié dans `PlannedTransactionCreationTriggerTest`.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -247,7 +271,7 @@ Décisions du 2026-11-21 :
   `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A. Fait le 2026-11-21 (« Règles du modèle »).
 - [ ] **F2. Triggers** : budgets, soldes, opérations prévues. Découpé le 2026-11-21, base commune `AllTriggersTestCase` :
   - [x] **F2a. Soldes** (`PositionTrigger`, cartes à débit différé). Fait le 2026-11-21 (« Soldes »).
-  - [ ] **F2b. Opérations prévues** (`PlannedTransactionCreationTrigger`, déjà testé par `PlannedTransactionCreationTriggerTest`).
+  - [x] **F2b. Opérations prévues** (`PlannedTransactionCreationTrigger`, `SeriesShapeTrigger`). Fait le 2026-11-21 (« Opérations prévues ») : deux défauts à trancher, mode à opération unique à supprimer.
   - [ ] **F2c. Budgets** (`BudgetStatTrigger`).
 - [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon

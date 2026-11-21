@@ -7,7 +7,9 @@ import com.budgetview.desktop.time.TimeService;
 import com.budgetview.model.*;
 import com.budgetview.model.initial.DefaultSeriesFactory;
 import com.budgetview.shared.model.AccountType;
+import com.budgetview.shared.model.BudgetArea;
 import junit.framework.TestCase;
+import org.globsframework.model.FieldValue;
 import org.globsframework.model.Glob;
 import org.globsframework.model.GlobRepository;
 import org.globsframework.model.GlobRepositoryBuilder;
@@ -173,6 +175,68 @@ public abstract class AllTriggersTestCase extends TestCase {
 
   protected Glob get(Glob glob) {
     return repository.get(glob.getKey());
+  }
+
+  /**
+   * Enveloppe de dépenses sur « tous les comptes courants », comme la crée SeriesEditionDialog : les budgets mensuels
+   * (SeriesBudgetTrigger, posé sur le dépôt local du dialogue) arrivent dans le même change set que la série.
+   */
+  protected Glob createEnvelope(String name, double monthlyAmount) {
+    return createSeries(value(Series.NAME, name),
+                        value(Series.BUDGET_AREA, BudgetArea.VARIABLE.getId()),
+                        value(Series.INITIAL_AMOUNT, monthlyAmount),
+                        value(Series.IS_AUTOMATIC, false),
+                        value(Series.TARGET_ACCOUNT, Account.MAIN_SUMMARY_ACCOUNT_ID));
+  }
+
+  /** Virement mensuel d'un compte vers un autre ; la série miroir naît de SavingsUpdateSeriesMirrorTrigger. */
+  protected Glob createTransfer(String name, Glob from, Glob to, double monthlyAmount) {
+    return createSeries(value(Series.NAME, name),
+                        value(Series.BUDGET_AREA, BudgetArea.TRANSFER.getId()),
+                        value(Series.INITIAL_AMOUNT, monthlyAmount),
+                        value(Series.IS_AUTOMATIC, false),
+                        value(Series.FROM_ACCOUNT, from.get(Account.ID)),
+                        value(Series.TO_ACCOUNT, to.get(Account.ID)),
+                        value(Series.TARGET_ACCOUNT, from.get(Account.ID)));
+  }
+
+  private Glob createSeries(FieldValue... values) {
+    repository.startChangeSet();
+    try {
+      Glob series = repository.create(Series.TYPE, values);
+      new SeriesBudgetTrigger(repository).updateSeriesBudget(series, repository);
+      return series;
+    }
+    finally {
+      repository.completeChangeSet();
+    }
+  }
+
+  protected void categorize(Glob transaction, Glob series) {
+    repository.update(transaction.getKey(), Transaction.SERIES, series.get(Series.ID));
+  }
+
+  /**
+   * Opérations prévues de la série jusqu'au mois donné, une ligne chacune : « 202404/15 Courant -200.0 »
+   * (date de solde, nom du compte, montant).
+   */
+  protected void checkPlanned(Glob series, int lastMonthId, String... expected) {
+    List<Glob> planned =
+      new ArrayList<Glob>(repository.getAll(Transaction.TYPE,
+                                            GlobMatchers.and(GlobMatchers.isTrue(Transaction.PLANNED),
+                                                             GlobMatchers.fieldEquals(Transaction.SERIES, series.get(Series.ID)),
+                                                             GlobMatchers.fieldLessOrEqual(Transaction.POSITION_MONTH, lastMonthId))));
+    planned.sort(Comparator.comparingInt(Transaction::fullPositionDate)
+                   .thenComparing(transaction -> transaction.get(Transaction.ACCOUNT)));
+    StringBuilder actual = new StringBuilder();
+    for (Glob transaction : planned) {
+      Glob account = repository.get(Key.create(Account.TYPE, transaction.get(Transaction.ACCOUNT)));
+      actual.append(transaction.get(Transaction.POSITION_MONTH)).append('/')
+        .append(transaction.get(Transaction.POSITION_DAY)).append(' ')
+        .append(account.get(Account.NAME)).append(' ')
+        .append(transaction.get(Transaction.AMOUNT)).append('\n');
+    }
+    assertEquals(expected.length == 0 ? "" : String.join("\n", expected) + "\n", actual.toString());
   }
 
   /**
