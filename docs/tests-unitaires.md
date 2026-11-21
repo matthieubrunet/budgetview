@@ -88,6 +88,29 @@ chaque ventilation (il tombe à 0 quand elles la couvrent entièrement).
 
 `upperOrder` (échelle des graphiques) : `upperOrder(0.5)` et `upperOrder(-50)` donnent 10, figé tel quel.
 
+### Import OFX et doublons (`OfxImporter`, `TransactionFilter`, `ImportSession`)
+
+**Lot F1 fait le 2026-11-21** : `OfxImporterTest` (16 tests, fichiers OFX 1.02 SGML écrits à la main) et
+`TransactionFilterTest` (15 scénarios). Aucun défaut sur les fichiers conformes.
+
+Doublons (`TransactionFilter`) : reconnus au réimport, sur chevauchement, avec un libellé retouché par la banque
+(`CB CARREFOUR 09/01` → `CB CARREFOUR MARKET 09/01`), avec une ventilation faite par l'utilisateur ; gardés quand la
+banque ajoute tard une opération dans la période déjà importée, et pour deux cafés identiques le même jour.
+
+| Constat | Suite donnée |
+|---|---|
+| Une opération déjà importée **absente** du nouveau fichier est rapprochée d'une nouvelle du même jour et du même montant au libellé voisin (lettres communes) : `CB BOUCHERIE` prise pour `CB BOULANGERIE`, non importée | **limite figée** : c'est la tolérance qui suit les libellés retouchés. Sans effet quand les deux sont dans le nouveau fichier ; le seul préfixe `CB` ne suffit pas (`CB TABAC` / `CB KIOSQUE` distincts) |
+| Date bancaire décalée d'un jour entre deux relevés (opération carte en attente) : doublon | **limite figée** : la date bancaire fait partie de l'identité d'une opération |
+| `loadTransactions` ajoute deux fois les nouvelles opérations d'un jour commun, et compare tout le fichier à chaque compte | sans effet : `ImportSession` ignore la liste rendue (seules comptent les suppressions dans le dépôt cible) et appelle le filtre compte par compte |
+| Date d'opération de moins de 8 caractères : `StringIndexOutOfBoundsException` | **corrigé** (`d7ccf4db8`) : `InvalidFileFormat` |
+| Date de solde sans les secondes (`202401311200`) : fichier refusé | **limite figée** : hors norme OFX (8, 14 ou 18 chiffres, plus le fuseau) |
+| Solde sans `DTASOF` : ignoré sans message | figé |
+
+`ImportSession` (32 branches non couvertes) : presque tout relève de la synchro Budgea, coupée et gardée sans test
+(audit 1b) : compte présélectionné (`loadFile`, `readNext`), qui n'arrive que par `ImportController.importAccounts`,
+appelé par `ImportCloudDownloadPanel` et `AutoImporter` ; suppression des opérations d'un fournisseur (`PROVIDER_*`).
+Pas de test ajouté.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -183,7 +206,8 @@ Décisions du 2026-11-21 :
   2026-11-21, résultats ci-dessous (« Mesure du lot A »). Ordre ajusté : lot M ajouté après F1.
 - [x] **C. Montants** : signe en fin, parenthèses, `"-"` ; compléter `AmountsTest` (déplacé dans
   `bv_shared`) ; `sameSign` et `isSameSign` renommés plutôt que fusionnés. Fait le 2026-11-21 (« Montants »).
-- [ ] **F1. Import OFX et doublons** : sonder puis tester `OfxImporter`, `ImportSession` et `TransactionFilter`.
+- [x] **F1. Import OFX et doublons** : sonder puis tester `OfxImporter`, `ImportSession` et `TransactionFilter`.
+  Fait le 2026-11-21 (« Import OFX et doublons »).
 - [ ] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
   `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
   `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A.
