@@ -251,6 +251,11 @@ utilisateur de `bv_website` (formats d'import acceptés) pour trancher ce qui es
 
 Méthode par lot : un commit de tests de caractérisation (verts, défauts compris), puis un commit par
 correction, qui change l'assertion concernée ; suite complète avant et après.
+Avant de proposer une correction, chercher le **test fonctionnel** qui couvre le cas (`grep` dans `functests` sur la
+méthode ou le réglage en cause) : comme l'aide de `bv_website`, il dit ce que l'auteur voulait. Au lot F2b, l'exclusion
+d'un compte clos dès son mois de clôture, décidée sur la seule lecture du trigger, a cassé
+`MultiAccountSeriesTest.testIgnoresInactiveAccounts`, qui veut le contraire pour un compte clos le 30 ; la décision a
+été revue.
 
 Décisions du 2026-11-21 :
 - **Montants** : `12,50-` (signe en fin) et `(12,50)` (notation comptable) sont **acceptés comme négatifs**.

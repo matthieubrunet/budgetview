@@ -128,6 +128,11 @@ les 3 classes passaient. Signes à reconnaître : **durée doublée**, échecs p
 dans `uptime`. Dans ce cas, relancer les classes en échec avant de soupçonner le changement, et ne rien conclure d'une
 suite qui a tourné dans ces conditions. Même effet, déjà constaté, sous JaCoCo (3 échecs de ce type au lot A) et
 pendant une mise en veille (voir `caffeinate` dans `CLAUDE.md`).
+Lot F2b (2026-11-21) : trois suites complètes de 8 à 10 min, chacune avec 1 à 3 échecs de ce type, chaque fois dans
+des classes différentes : `LoginTest` ×2, `AccountEditionTest` ×2, `DeferredTest` ×2 (relancé avec d'autres classes),
+`ProjectManagementTest` ×1 (`createFirstProject` introuvable). Toutes vertes relancées seules. Un vrai écart se
+reconnaît à l'inverse : il échoue vite (3 s pour `MultiAccountSeriesTest`, contre 30 s et plus pour un délai) et sur
+une comparaison de valeurs, pas sur une fenêtre absente.
 
 ## Questions ouvertes (arbitrage métier)
 
