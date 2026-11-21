@@ -252,6 +252,8 @@ Adaptations des tests faites pour la 6.00 :
   alors qu'ils n'ont pas tourné. Pour limiter la durée, utiliser le délai de l'outil qui lance la commande,
   et vérifier la ligne `Tests run:` finale.
 
+Tests de `bv_shared` : `mvn -o install -pl budgetview/bv_shared` (14 tests, depuis le 2026-11-21 ; `install` car bv_desktop le prend dans `~/.m2`).
+
 Tests de `globs` : `mvn -o clean test -pl globs` (~1 min ; le `pom` fixe JVM par classe, limite de temps et `--add-opens`),
 813 verts au 2026-11-20, `saxstack` compris (détail dans [docs/etat-des-tests.md](docs/etat-des-tests.md)). `clean` après un changement de signature (le vieux
 compilateur ne recompile pas les tests non touchés) ; `mvn -o install -pl globs -DskipTests` avant de tester bv_desktop,

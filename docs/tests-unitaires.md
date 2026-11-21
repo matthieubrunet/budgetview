@@ -49,7 +49,7 @@ Limites à garder en tête avant d'en tirer une conclusion générale :
   analyseurs de libellés), la persistance, l'IHM, et les modules `globs` (où `saxstack` a été fondu), `prevayler`.
 
 Chiffres de cadrage : une quarantaine de classes de tests unitaires (hors `functests`), environ
-5 400 lignes ; `bv_shared` n'a pas de dossier de tests.
+5 400 lignes ; `bv_shared` n'avait pas de dossier de tests (créé au lot C).
 
 ## Défauts constatés par exécution
 
@@ -71,22 +71,22 @@ chaque ventilation (il tombe à 0 quand elles la couvrent entièrement).
 
 ### Montants (`Amounts`)
 
-- `extractAmount` lève une `NumberFormatException` sur `"-"`, `"12,50-"`, `"12.50 -"`, `"12-34"`,
-  et une `NullPointerException` sur `null`. Or `CsvReader.getTextType` classe `"-"` et `"12,50-"`
-  comme `NUMBER`. Appelants : `QifParser`, `OfxImporter`, `CsvType`, `ImportController`,
-  `BankPluginService`, `RealAccount`. **Non vérifié** : si l'exception est rattrapée plus haut
-  (pas de `catch` correspondant vu dans `ImportSession`, chaîne d'appel non suivie en entier).
-- `"(12,50)"` donne +12,50 : la notation comptable du négatif perd son signe.
-- `"1e3"` donne 13.
-- Jamais testées : `equal`, `max`, `sameSign`, `isSameSign`, `add`, `diff`, `isNearZero` et
-  voisines — alors que `BudgetStatTrigger`, `SeriesStatSummaryTrigger`, `PositionTrigger`,
-  `PlannedTransactionCreationTrigger` et `TransactionFilter` s'en servent.
-- `equal(null, x)`, `max(null, null, …)`, `split(null, n)` et `adjustTotal` avec un élément `null`
-  lèvent une `NullPointerException`.
-- `sameSign` et `isSameSign` sont deux quasi-doublons qui diffèrent sur zéro
-  (`sameSign(0, 1)` vrai, `isSameSign(0, 1)` faux).
-- `adjustTotal({33.33, 33.33, 33.34}, 10)` renvoie `3.3339999999999996` en dernier élément :
-  pas d'arrondi au centime.
+**Lot C fait le 2026-11-21** : `AmountsTest` déplacé dans `bv_shared` (14 tests), comportement figé puis corrigé.
+
+| Constat du sondage | Suite donnée |
+|---|---|
+| `"12,50-"`, `"12.50 -"` : `NumberFormatException` | **corrigé** (`9f359ca2a`) : négatif, décision de Matthieu |
+| `"(12,50)"` donne +12,50 | **corrigé** : négatif. `"(-12,50)"` et `"-(12,50)"` restent à -12,50 (un seul moins) |
+| `"12,50+"` donne **1,25** (trouvé au lot C : le signe final est compté comme une décimale) | **corrigé** : 12,50 |
+| `"-"` : `NumberFormatException`, alors que `CsvReader.getTextType` le classe `NUMBER` | **corrigé** : 0, comme une cellule vide |
+| `"12-34"` : `NumberFormatException` | gardé : un moins au milieu des chiffres n'est pas un montant |
+| `"1e3"` donne 13 | gardé et figé : aucun relevé n'écrit d'exposant |
+| `null`, `equal(null, x)`, `max(null, null, …)`, `split(null, n)`, `adjustTotal` avec un `null` : `NullPointerException` | gardé et figé : aucun appelant ne passe `null` |
+| `sameSign` et `isSameSign` diffèrent sur zéro | **renommés** (`27b0df330`) `sameSignOrZero` et `strictlySameSign`, sans fusion : les deux sens servent à dessein dans `PlannedTransactionCreationTrigger` et `CarryOverComputer`, fusionner changerait des budgets |
+| `adjustTotal({33.33, 33.33, 33.34}, 10)` : `3.3339999999999996` en dernier | gardé et figé : à revoir avec les triggers (F2), seuls juges d'un arrondi au centime |
+| `equal`, `max`, `add`, `diff`, `isNearZero`… jamais testées | testées |
+
+`upperOrder` (échelle des graphiques) : `upperOrder(0.5)` et `upperOrder(-50)` donnent 10, figé tel quel.
 
 ### Dates (`Month`)
 
@@ -181,8 +181,8 @@ Décisions du 2026-11-21 :
 - [x] **A. Mesurer** : `mvn -Pcoverage test -pl budgetview/bv_desktop` puis `docs/audit/coverage.sh`, qui écrit
   `branches.txt` (`docs/audit/branches.py`) : classes de calcul, hors IHM, par branches non couvertes. Fait le
   2026-11-21, résultats ci-dessous (« Mesure du lot A »). Ordre ajusté : lot M ajouté après F1.
-- [ ] **C. Montants** : signe en fin, parenthèses, `"-"` ; compléter `AmountsTest` (déplacé dans
-  `bv_shared`) ; ne garder qu'un de `sameSign` et `isSameSign`.
+- [x] **C. Montants** : signe en fin, parenthèses, `"-"` ; compléter `AmountsTest` (déplacé dans
+  `bv_shared`) ; `sameSign` et `isSameSign` renommés plutôt que fusionnés. Fait le 2026-11-21 (« Montants »).
 - [ ] **F1. Import OFX et doublons** : sonder puis tester `OfxImporter`, `ImportSession` et `TransactionFilter`.
 - [ ] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
   `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
