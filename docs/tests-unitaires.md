@@ -111,6 +111,19 @@ banque ajoute tard une opération dans la période déjà importée, et pour deu
 appelé par `ImportCloudDownloadPanel` et `AutoImporter` ; suppression des opérations d'un fournisseur (`PROVIDER_*`).
 Pas de test ajouté.
 
+### Règles du modèle (`Series`, `Account`, `Transaction`)
+
+**Lot M fait le 2026-11-21** : `SeriesTest` (8), `AccountTest` (3), `TransactionTest` (4). Aucun défaut sur des
+données valides : mois valides d'une enveloppe, sens des virements, comptes concernés (y compris « tous les comptes
+courants »), comptes de synthèse, clé de catégorisation automatique.
+
+| Constat | Suite donnée |
+|---|---|
+| `Account.adjustMirror` comparait deux `Integer` par référence (`target == from`, faux au-delà de 127) et écrivait une trace de débogage | **supprimé** : aucun appelant. L'audit (1c à 1e) a surtout traité des classes entières à 0 % : une méthode morte dans une classe vivante a pu lui échapper |
+| `isTransferToExternal` sans compte cible, `shouldInvertAmounts` sans compte de départ : `NullPointerException` | figé : un virement incomplet ne s'enregistre pas (bouton OK grisé par `Series.isValid`), seules des données corrompues y mènent |
+| `anonymise` (clé de catégorisation) : un libellé tout en chiffres donne `""`, la tabulation ne sépare pas les mots | figé |
+| `getAllSortedByPositionDate` ignore les opérations d'un mois absent de la table `Month` | figé |
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -208,9 +221,9 @@ Décisions du 2026-11-21 :
   `bv_shared`) ; `sameSign` et `isSameSign` renommés plutôt que fusionnés. Fait le 2026-11-21 (« Montants »).
 - [x] **F1. Import OFX et doublons** : sonder puis tester `OfxImporter`, `ImportSession` et `TransactionFilter`.
   Fait le 2026-11-21 (« Import OFX et doublons »).
-- [ ] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
+- [x] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
   `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
-  `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A.
+  `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A. Fait le 2026-11-21 (« Règles du modèle »).
 - [ ] **F2. Triggers** : budgets, soldes, opérations prévues.
 - [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon

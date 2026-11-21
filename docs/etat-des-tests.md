@@ -113,6 +113,12 @@ seule passe 4 fois sur 4. L'échec devient fréquent : à regarder avec la fiabi
 Audit 3a (2026-11-20) : 1 échec sur 3 suites complètes (`budgetCardToggle`, même cas), et 1 sur 10 passages de la
 classe seule, sans lien avec le lot testé (4 sur 4 verts avec et sans lui) : l'échec n'exige donc pas la suite complète.
 
+Instable mais actif, nouveau : `ProjectsOnOffTest.testDisablingProjectElements` a échoué une fois sur une suite complète
+(2026-11-21, lot M des tests unitaires, charge moyenne autour de 15) sur le dialogue « Error in data » du contrôle des
+données ; la boîte `DevOptionsDialog`, restée ouverte, a fait tomber les deux tests suivants de la classe. La classe
+seule passe 3 fois sur 3, et le commit testé ne faisait que supprimer une méthode sans appelant. Si l'échec revient,
+relancer avec `OperationChecker.checkDataIsOk` pour lire le détail des erreurs.
+
 **Machine chargée par une autre session** (relevé le 2026-11-21, lot C des tests unitaires) : une suite complète
 lancée pendant qu'une autre session de Claude Code fait tourner quelque chose de lourd sur le même Mac a duré 11 min au
 lieu de 5, avec 5 échecs dans 3 classes sans lien avec le changement testé (`BankEditionTest`, `DemoGenerationTest`,
