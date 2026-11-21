@@ -124,6 +124,27 @@ courants »), comptes de synthèse, clé de catégorisation automatique.
 | `anonymise` (clé de catégorisation) : un libellé tout en chiffres donne `""`, la tabulation ne sépare pas les mots | figé |
 | `getAllSortedByPositionDate` ignore les opérations d'un mois absent de la table `Month` | figé |
 
+### Soldes (`PositionTrigger`)
+
+**Lot F2a ouvert le 2026-11-21** : `PositionTriggerTest` (10 tests), sur `AllTriggersTestCase`, qui monte le dépôt comme
+l'application (constantes, **tous** les triggers de `PicsouInit.initTriggers`, données d'un nouvel utilisateur).
+`PicsouTriggerTestCase` n'enregistre qu'une partie des triggers : ni ouverture et clôture des comptes, ni cartes à débit
+différé, ni soldes. Sans défaut : saisie (le solde s'arrête à la dernière opération passée), total des comptes courants
+(épargne et comptes clos exclus), opération de clôture qui suit les opérations, carte à débit différé (opérations
+reportées au jour de débit, sans double compte une fois le prélèvement catégorisé), import (écart de solde signalé
+puis effacé, compte créé par l'import calé sur le solde importé).
+
+| Constat | Suite donnée |
+|---|---|
+| Suppression d'une opération d'un **compte clos**, case « Mettre à jour le solde » décochée : l'ouverture passe de 1 000 à 100, tout l'historique perd le solde avant clôture (850), et `PAST_POSITION` garde 850, que plus aucune opération ne porte | **à corriger** : `updateTransactionButNotAccountPosition` part du solde courant, 0 après la clôture, au lieu du solde avant clôture |
+| Même case décochée, compte ouvert : le solde de l'opération d'ouverture passe à 0 au lieu de son montant | figé : rétabli au calcul suivant ; seul `AccountInitialPositionTrigger` le lit, quand l'opération d'ouverture manque |
+| Saisie : la case n'est visible que pour une carte à débit différé (`TransactionCreationPanel`) ; décochée, la CB est tenue pour déjà débitée | figé |
+| Le solde importé n'est contrôlé que s'il change : le même solde deux fois de suite n'est pas revérifié, même faux | **limite figée** |
+| Lignes jamais exécutées de `DeferredOperationTrigger` (changement de mois budgétaire d'une opération de carte) | sans objet : le décalage d'opération est interdit pour les cartes (`ShiftTransactionAction`) |
+
+Code mort relevé en lisant `PositionTrigger`, non supprimé : listes `tmp` de `computeTotalPosition`, visiteur
+`ExtractDate` dont le résultat n'est pas lu, champs `firstDate`, `lastDate` et `isImport` de `TransactionChangeSetVisitor`.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -224,7 +245,10 @@ Décisions du 2026-11-21 :
 - [x] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
   `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
   `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A. Fait le 2026-11-21 (« Règles du modèle »).
-- [ ] **F2. Triggers** : budgets, soldes, opérations prévues.
+- [ ] **F2. Triggers** : budgets, soldes, opérations prévues. Découpé le 2026-11-21, base commune `AllTriggersTestCase` :
+  - [ ] **F2a. Soldes** (`PositionTrigger`, cartes à débit différé) : tests faits, correction du compte clos en attente (« Soldes »).
+  - [ ] **F2b. Opérations prévues** (`PlannedTransactionCreationTrigger`, déjà testé par `PlannedTransactionCreationTriggerTest`).
+  - [ ] **F2c. Budgets** (`BudgetStatTrigger`).
 - [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`.
