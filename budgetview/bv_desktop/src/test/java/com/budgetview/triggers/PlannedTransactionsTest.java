@@ -167,7 +167,8 @@ public class PlannedTransactionsTest extends AllTriggersTestCase {
     Glob courses = createEnvelope("Courses", -300);
     createTransaction(account, 202404, 10, -1, "AUTRE");
 
-    // DÉFAUT figé : clos le 10 mai, le compte reçoit encore la moitié de mai, le 15. L'opération de clôture suit et
+    // DÉFAUT figé, gardé (décision de Matthieu) : MultiAccountSeriesTest.testIgnoresInactiveAccounts veut qu'un compte
+    // clos le 30 reçoive sa part du mois. Clos le 10 mai, le compte reçoit encore la moitié de mai, le 15. L'opération de clôture suit et
     // la reprend : le total des comptes courants, qui exclut le compte clos, ne voit que 150 de dépenses en mai.
     checkPlanned(courses, 202406,
                  "202404/15 Courant -150.0",
@@ -183,17 +184,18 @@ public class PlannedTransactionsTest extends AllTriggersTestCase {
                     "202405/15 Courses -150.0 → 700.0");
   }
 
-  public void testDeferredCardSpendingIsNotDeducted() throws Exception {
+  public void testDeferredCardSpendingIsDeductedInItsBudgetMonth() throws Exception {
     Glob account = createAccount("Courant", AccountType.MAIN, 1000., null);
     Glob card = createDeferredCard("Carte", account);
     Glob courses = createEnvelope("Courses", -300);
     createTransaction(account, 202404, 10, -1, "AUTRE");
     categorize(createTransaction(card, 202404, 8, -100, "CB"), courses);
 
-    // DÉFAUT figé : la carte, hors de la répartition, n'est pas déduite. Il reste 300 de prévus sur le compte courant
-    // alors que 100 sont déjà dépensés : la prévision d'avril compte 400 de courses.
-    checkPlanned(courses, 202404,
-                 "202404/15 Courant -300.0");
+    // Payée le 8 avril, débitée le 5 mai : la dépense compte dans le budget de mai, où elle est déduite bien que la carte
+    // ne reçoive pas de part (jusqu'au 2026-11-21, mai gardait 300 de prévus : 400 de courses)
+    checkPlanned(courses, 202405,
+                 "202404/15 Courant -300.0",
+                 "202405/15 Courant -200.0");
   }
 
   public void testAccountClosedAtTheEndOfTheMonthKeepsWhatRemains() throws Exception {

@@ -343,6 +343,14 @@ public class PlannedTransactionCreationTrigger implements ChangeSetListener {
     if (Account.MAIN_SUMMARY_ACCOUNT_ID == targetAccount) {
       Integer[] accountIds = repository.getAll(Account.TYPE, AccountMatchers.activeMainAccountsForPlannedTransactions(monthId)).getSortedArray(Account.ID);
       AmountMap actualAmounts = getActualsForTargetMonth(series, monthId, repository);
+      // Dépensé sur des comptes hors du partage (carte à débit différé, compte clos ce mois-ci) : à déduire avant
+      // de partager, sinon le reste prévu sur les autres comptes l'ignore. Par mois budgétaire, comme
+      // SeriesBudget.ACTUAL_AMOUNT (une opération décalée d'un mois n'a pas son solde dans le mois de son budget).
+      double actualOutside = getActualOutsideAccounts(series, monthId, accountIds, repository);
+      amount -= actualOutside;
+      if (Amounts.isNearZero(amount) || !Amounts.strictlySameSign(amount, amount + actualOutside)) {
+        return dayAmounts;
+      }
       double[] plannedAmounts = splitAmountBetweenAccounts(amount, accountIds, series.get(Series.ID), currentMonth, repository);
       levelPlannedWhenExceeded(accountIds, plannedAmounts, actualAmounts);
       for (int i = 0; i < accountIds.length; i++) {
@@ -411,6 +419,19 @@ public class PlannedTransactionCreationTrigger implements ChangeSetListener {
       }
     }
 
+  }
+
+  private static double getActualOutsideAccounts(Glob series, int monthId, Integer[] accountIds, GlobRepository repository) {
+    Set<Integer> sharingAccounts = new HashSet<Integer>(Arrays.asList(accountIds));
+    double actual = 0;
+    for (Glob transaction : repository.findByIndex(Transaction.SERIES_INDEX, Transaction.SERIES, series.get(Series.ID)).getGlobs()) {
+      if (!transaction.isTrue(Transaction.PLANNED)
+          && Objects.equals(transaction.get(Transaction.BUDGET_MONTH), monthId)
+          && !sharingAccounts.contains(transaction.get(Transaction.ACCOUNT))) {
+        actual += transaction.get(Transaction.AMOUNT, 0.);
+      }
+    }
+    return actual;
   }
 
   private static AmountMap getActualsForTargetMonth(Glob series, int monthId, GlobRepository repository) {
