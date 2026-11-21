@@ -424,11 +424,15 @@ public class SeriesShapeTrigger implements ChangeSetListener {
               amountForMonth1[day1] = 0;
             }
           }
+          // Rien le dernier mois : on y reporte l'opération d'un mois précédent, total compris, sans quoi
+          // le profil, de total nul, serait écarté (opération prévue au jour par défaut)
           else if (day2 != 0) {
             amountForMonth1[day] = amountForMonth2[day2];
+            total1 = total2;
           }
           else if (day3 != 0) {
-            amountForMonth1[day] = amountForMonth2[day3];
+            amountForMonth1[day] = amountForMonth3[day3];
+            total1 = total3;
           }
           monthCount = 1;
         }

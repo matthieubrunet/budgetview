@@ -208,17 +208,16 @@ public class PlannedTransactionsTest extends AllTriggersTestCase {
                  "202404/15 Ancien -200.0");
   }
 
-  public void testSingleOperationMissingLastMonthLosesItsDay() throws Exception {
+  public void testSingleOperationMissingLastMonthKeepsItsDay() throws Exception {
     Glob account = createAccount("Courant", AccountType.MAIN, 1000., null);
     Glob facture = createEnvelope("Facture", -60);
     createTransaction(account, 202404, 10, -1, "AUTRE");
     categorize(createTransaction(account, 202402, 22, -60, "EDF"), facture);
 
-    // DÉFAUT figé : payée le 22 février, rien en mars. SeriesShapeTrigger.updateForSingleOp recopie le jour dans le
-    // dernier mois sans son total, qui reste à 0 : le profil est écarté et l'opération revient au 15.
+    // Payée le 22 février, rien en mars : le jour appris est gardé (jusqu'au 2026-11-21, retour au 15)
     checkPlanned(facture, 202405,
-                 "202404/15 Courant -60.0",
-                 "202405/15 Courant -60.0");
+                 "202404/22 Courant -60.0",
+                 "202405/22 Courant -60.0");
 
     categorize(createTransaction(account, 202403, 22, -60, "EDF"), facture);
     checkPlanned(facture, 202405,
