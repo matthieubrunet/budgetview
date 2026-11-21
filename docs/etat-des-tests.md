@@ -113,6 +113,16 @@ seule passe 4 fois sur 4. L'échec devient fréquent : à regarder avec la fiabi
 Audit 3a (2026-11-20) : 1 échec sur 3 suites complètes (`budgetCardToggle`, même cas), et 1 sur 10 passages de la
 classe seule, sans lien avec le lot testé (4 sur 4 verts avec et sans lui) : l'échec n'exige donc pas la suite complète.
 
+**Machine chargée par une autre session** (relevé le 2026-11-21, lot C des tests unitaires) : une suite complète
+lancée pendant qu'une autre session de Claude Code fait tourner quelque chose de lourd sur le même Mac a duré 11 min au
+lieu de 5, avec 5 échecs dans 3 classes sans lien avec le changement testé (`BankEditionTest`, `DemoGenerationTest`,
+`LayoutConfigTest`). Tous étaient des délais dépassés d'uispec4j : `No window was shown (timeout expired)`, ou un
+`RuntimeException` de `TriggerRunner` juste après. `uptime` donnait une charge moyenne de 48 sur 15 min. Relancées,
+les 3 classes passaient. Signes à reconnaître : **durée doublée**, échecs par délai dépassé seulement, charge élevée
+dans `uptime`. Dans ce cas, relancer les classes en échec avant de soupçonner le changement, et ne rien conclure d'une
+suite qui a tourné dans ces conditions. Même effet, déjà constaté, sous JaCoCo (3 échecs de ce type au lot A) et
+pendant une mise en veille (voir `caffeinate` dans `CLAUDE.md`).
+
 ## Questions ouvertes (arbitrage métier)
 
 ### Solde saisi à la création d'un compte, puis import OFX
