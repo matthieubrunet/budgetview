@@ -215,20 +215,9 @@ public class PlannedTransactionCreationTrigger implements ChangeSetListener {
         Double plannedAmount = seriesBudget.get(SeriesBudget.PLANNED_AMOUNT, 0);
         double remainder = plannedAmount - Utils.zeroIfNull(actualAmount);
         if (((plannedAmount > 0 && remainder > 0) || (plannedAmount < 0 && remainder < 0)) && !Amounts.isNearZero(remainder)) {
-          if (UserPreferences.isTrue(UserPreferences.MULTIPLE_PLANNED, repository)) {
-            distributePlannedAmountOnShape(seriesBudget, monthId, plannedTransactionsForMonth, repository);
-          }
-          else {
-            Glob transaction = plannedTransactionsForMonth.getFirst();
-            if (transaction == null) {
-              createPlannedTransaction(series, monthId, seriesBudget.get(SeriesBudget.DAY), remainder, repository);
-            }
-            else {
-              repository.update(transaction.getKey(), Transaction.AMOUNT, remainder);
-              plannedTransactionsForMonth.remove(0);
-              repository.delete(plannedTransactionsForMonth);
-            }
-          }
+          // UserPreferences.MULTIPLE_PLANNED est toujours vrai (défaut, forcé par UpgradeTrigger) : le mode à une seule
+          // opération prévue par mois a été supprimé (lot F2b, docs/tests-unitaires.md)
+          distributePlannedAmountOnShape(seriesBudget, monthId, plannedTransactionsForMonth, repository);
         }
         else {
           repository.delete(plannedTransactionsForMonth);
@@ -554,22 +543,6 @@ public class PlannedTransactionCreationTrigger implements ChangeSetListener {
       }
       return amount;
     }
-  }
-
-  public static void createPlannedTransaction(Glob series, int monthId, Integer day, double amount, GlobRepository repository) {
-    Glob month = repository.get(CurrentMonth.KEY);
-    if ((month.get(CurrentMonth.LAST_TRANSACTION_MONTH) == monthId)
-        && ((day == null) ||
-            (day < month.get(CurrentMonth.LAST_TRANSACTION_DAY)))) {
-      day = month.get(CurrentMonth.LAST_TRANSACTION_DAY);
-    }
-
-    Integer account = series.get(Series.TARGET_ACCOUNT);
-    if (account == null) {
-      account = Account.MAIN_SUMMARY_ACCOUNT_ID;
-    }
-
-    createPlannedTransaction(account, series, monthId, day, amount, repository);
   }
 
   private static void createPlannedTransaction(int accountId, Glob series, int monthId, int day, double amount, GlobRepository repository) {

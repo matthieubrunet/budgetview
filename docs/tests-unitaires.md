@@ -165,7 +165,7 @@ désactivé ; montant changé pour un mois ; virement vers l'épargne prévu des
 | Dépense payée par **carte à débit différé** (100 en avril sur les courses) : non déduite, 300 restent prévus sur le compte courant, la prévision d'avril compte 400 de courses | **défaut figé**, à trancher : la répartition ne déduit que ce qu'ont dépensé les comptes qui la reçoivent ; une carte en est exclue. Même cause pour un compte clos qu'on exclurait de son mois de clôture |
 | Avant toute opération, les mois passés ont aussi leurs opérations prévues (dernier mois d'opérations à 0) | figé : elles disparaissent à la première opération (`CurrentMonthTrigger`) |
 | Virement : le jour saisi sur la série (`Series.DAY`) n'est pas suivi ; sans historique, prévu le 15 | figé |
-| Mode « une seule opération prévue » (`UserPreferences.MULTIPLE_PLANNED` à faux) : vrai par défaut, forcé à vrai par `UpgradeTrigger` (jar < 54), absent des options de dev | **code mort**, non testé à dessein : branche `else` de `updatePlannedTransactions` et `createPlannedTransaction(Glob, …)` public. À supprimer |
+| Mode « une seule opération prévue » (`UserPreferences.MULTIPLE_PLANNED` à faux) : vrai par défaut, forcé à vrai par `UpgradeTrigger` (jar < 54), absent des options de dev | **supprimé**, décision de Matthieu : branche `else` de `updatePlannedTransactions` et `createPlannedTransaction(Glob, …)`. Le champ reste (format des données) |
 
 `levelPlannedWhenExceeded` (report entre comptes) garde son test dédié dans `PlannedTransactionCreationTriggerTest`.
 
