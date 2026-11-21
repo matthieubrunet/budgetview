@@ -126,7 +126,7 @@ courants »), comptes de synthèse, clé de catégorisation automatique.
 
 ### Soldes (`PositionTrigger`)
 
-**Lot F2a ouvert le 2026-11-21** : `PositionTriggerTest` (10 tests), sur `AllTriggersTestCase`, qui monte le dépôt comme
+**Lot F2a fait le 2026-11-21** : `PositionTriggerTest` (10 tests), sur `AllTriggersTestCase`, qui monte le dépôt comme
 l'application (constantes, **tous** les triggers de `PicsouInit.initTriggers`, données d'un nouvel utilisateur).
 `PicsouTriggerTestCase` n'enregistre qu'une partie des triggers : ni ouverture et clôture des comptes, ni cartes à débit
 différé, ni soldes. Sans défaut : saisie (le solde s'arrête à la dernière opération passée), total des comptes courants
@@ -136,7 +136,7 @@ puis effacé, compte créé par l'import calé sur le solde importé).
 
 | Constat | Suite donnée |
 |---|---|
-| Suppression d'une opération d'un **compte clos**, case « Mettre à jour le solde » décochée : l'ouverture passe de 1 000 à 100, tout l'historique perd le solde avant clôture (850), et `PAST_POSITION` garde 850, que plus aucune opération ne porte | **à corriger** : `updateTransactionButNotAccountPosition` part du solde courant, 0 après la clôture, au lieu du solde avant clôture |
+| Suppression d'une opération d'un **compte clos**, case « Mettre à jour le solde » décochée : l'ouverture passe de 1 000 à 100, tout l'historique perd le solde avant clôture (850), et `PAST_POSITION` garde 850, que plus aucune opération ne porte | **corrigé** : `updateTransactionButNotAccountPosition` partait du solde courant, 0 après la clôture. Il garde désormais le solde avant clôture et l'ouverture absorbe l'opération (1 000 → 950), décision de Matthieu, conforme à l'aide (`faq/import/saisie_manuelle_operations.html` : case à décocher pour des « opérations manquantes dans le passé ») |
 | Même case décochée, compte ouvert : le solde de l'opération d'ouverture passe à 0 au lieu de son montant | figé : rétabli au calcul suivant ; seul `AccountInitialPositionTrigger` le lit, quand l'opération d'ouverture manque |
 | Saisie : la case n'est visible que pour une carte à débit différé (`TransactionCreationPanel`) ; décochée, la CB est tenue pour déjà débitée | figé |
 | Le solde importé n'est contrôlé que s'il change : le même solde deux fois de suite n'est pas revérifié, même faux | **limite figée** |
@@ -246,7 +246,7 @@ Décisions du 2026-11-21 :
   `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
   `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A. Fait le 2026-11-21 (« Règles du modèle »).
 - [ ] **F2. Triggers** : budgets, soldes, opérations prévues. Découpé le 2026-11-21, base commune `AllTriggersTestCase` :
-  - [ ] **F2a. Soldes** (`PositionTrigger`, cartes à débit différé) : tests faits, correction du compte clos en attente (« Soldes »).
+  - [x] **F2a. Soldes** (`PositionTrigger`, cartes à débit différé). Fait le 2026-11-21 (« Soldes »).
   - [ ] **F2b. Opérations prévues** (`PlannedTransactionCreationTrigger`, déjà testé par `PlannedTransactionCreationTriggerTest`).
   - [ ] **F2c. Budgets** (`BudgetStatTrigger`).
 - [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.

@@ -103,13 +103,12 @@ public class PositionTriggerTest extends AllTriggersTestCase {
 
     deleteTransaction(op2, false);
 
-    // DÉFAUT : le calcul part du solde courant du compte, qui vaut 0 après la clôture, au lieu du solde
-    // avant clôture (850). Tout l'historique perd 850 : l'ouverture passe de 1000 à 100, et PAST_POSITION
-    // garde 850, que plus aucune opération ne porte.
+    // Le solde avant clôture (850) ne bouge pas : c'est l'ouverture qui absorbe l'opération supprimée.
+    // Jusqu'au 2026-11-21, le calcul partait du solde courant, 0 après la clôture : l'ouverture passait à 100.
     checkOperations(account,
-                    "202401/1 open account 100.0 → 0.0",
-                    "202402/10 OP1 -100.0 → 0.0",
-                    "202403/31 close account -0.0 → 0.0");
+                    "202401/1 open account 950.0 → 0.0",
+                    "202402/10 OP1 -100.0 → 850.0",
+                    "202403/31 close account -850.0 → 0.0");
     checkPosition(account, 0., 850., "2024/03/31");
   }
 

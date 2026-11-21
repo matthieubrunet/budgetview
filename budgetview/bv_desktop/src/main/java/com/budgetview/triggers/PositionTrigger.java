@@ -213,6 +213,11 @@ public class PositionTrigger implements ChangeSetListener {
               repository.update(position.getKey(), Transaction.ACCOUNT_POSITION, tmp);
               tmp -= position.get(Transaction.AMOUNT, 0.);
             }
+            else if (position == openClose.closeOperation) {
+              // Compte clos : son solde courant vaut 0. Le solde à garder est celui d'avant la clôture,
+              // que porte le montant de l'opération de clôture.
+              tmp = -position.get(Transaction.AMOUNT, 0.);
+            }
           }
           tmp = currentPos;
           for (int j = pivot + 1; j < positions.length; j++) {
