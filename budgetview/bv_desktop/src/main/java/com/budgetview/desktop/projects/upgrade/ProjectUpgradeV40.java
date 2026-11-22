@@ -84,7 +84,7 @@ public class ProjectUpgradeV40 {
         repository.update(item.getKey(),
                           value(ProjectItem.SUB_SERIES, null),
                           value(ProjectItem.ACCOUNT, Account.MAIN_SUMMARY_ACCOUNT_ID));
-        return;
+        continue;
       }
 
       GlobList transactions = repository.getAll(Transaction.TYPE,

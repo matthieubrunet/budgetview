@@ -117,7 +117,7 @@ public class UpgradeV40Test extends UpgradeTestCase {
     assertEquals(ski.get(ProjectItem.SERIES), find(Transaction.TYPE, 912).get(Transaction.SERIES));
   }
 
-  public void testItemsOfJar314OnlyTheFirstOneIsSetOnAllMainAccounts() throws Exception {
+  public void testItemsOfJar314AreSetOnAllMainAccounts() throws Exception {
     Glob courant = createAccount("Courant", AccountType.MAIN, 1000, null);
     Glob joint = createAccount("Joint", AccountType.MAIN, 2000, null);
     int c = courant.get(Account.ID);
@@ -138,31 +138,52 @@ public class UpgradeV40Test extends UpgradeTestCase {
 
     restore(data);
 
-    // Défaut soupçonné : upgradeSeriesForExpensesItems sort de sa boucle (return au lieu de continue) après le
-    // premier élément qui a déjà son enveloppe. Seul cet élément, le premier dans l'ordre du dépôt, passe sur tous
-    // les comptes courants ; les autres gardent leur compte de la 3.14, alors que leur enveloppe est mise sur tous
-    // les comptes courants par SeriesUpgradeV40. Données mêlant sous-enveloppes et enveloppes propres (non
-    // vérifiées ici, résultat selon l'ordre) : les éléments suivants ne sont pas migrés du tout.
-    int onAllMainAccounts = 0;
+    // Corrigé (décision de Matthieu, 2026-11-22) : upgradeSeriesForExpensesItems sortait de sa boucle (return au
+    // lieu de continue) après le premier élément qui avait déjà son enveloppe. Seul cet élément, le premier dans
+    // l'ordre du dépôt, passait sur tous les comptes courants ; les autres gardaient leur compte de la 3.14.
     for (Glob item : itemsOf(900)) {
-      Integer account = item.get(ProjectItem.ACCOUNT);
-      if (account == MAIN) {
-        onAllMainAccounts++;
-      }
-      else {
-        assertEquals(item.get(ProjectItem.LABEL), item.get(ProjectItem.ID) == 901 ? c : j, account.intValue());
-      }
+      assertEquals(item.get(ProjectItem.LABEL), MAIN, item.get(ProjectItem.ACCOUNT).intValue());
       Glob envelope = repository.findLinkTarget(item, ProjectItem.SERIES);
       assertEquals(MAIN, envelope.get(Series.TARGET_ACCOUNT).intValue());
       assertEquals(900, envelope.get(Series.GROUP).intValue());
     }
-    assertEquals(1, onAllMainAccounts);
     assertEquals(3, itemsOf(900).size());
     assertEquals(903, find(Transaction.TYPE, 910).get(Transaction.SERIES).intValue());
     // Un numéro d'ordre manquant : tous renumérotés, par premier mois puis libellé
     assertEquals(0, find(ProjectItem.TYPE, 901).get(ProjectItem.SEQUENCE_NUMBER).intValue());
     assertEquals(1, find(ProjectItem.TYPE, 902).get(ProjectItem.SEQUENCE_NUMBER).intValue());
     assertEquals(2, find(ProjectItem.TYPE, 903).get(ProjectItem.SEQUENCE_NUMBER).intValue());
+  }
+
+  public void testItemsWithOwnEnvelopeAndWithSubSeriesInTheSameProject() throws Exception {
+    Glob courant = createAccount("Courant", AccountType.MAIN, 1000, null);
+    int c = courant.get(Account.ID);
+    GlobList data = snapshot(139);
+    data.add(series(900, "Rome", BudgetArea.EXTRAS));
+    data.add(series(903, "Avion", BudgetArea.EXTRAS, value(Series.TARGET_ACCOUNT, c)));
+    data.add(project(900, "Rome", value(Project.SERIES, 900)));
+    data.add(subSeries(902, 900, "Hotel"));
+    data.add(expenseItem(901, 900, "Avion", 202403, -200, value(ProjectItem.SERIES, 903), value(ProjectItem.ACCOUNT, c)));
+    data.add(expenseItem(902, 900, "Hotel", 202404, -300, value(ProjectItem.SUB_SERIES, 902)));
+    data.add(oldTransaction(910, c, 202403, 5, -150, "AIR FRANCE", value(Transaction.SERIES, 903)));
+    data.add(oldTransaction(911, c, 202403, 6, -80, "IBIS", value(Transaction.SERIES, 900), value(Transaction.SUB_SERIES, 902)));
+
+    restore(data);
+
+    // Avant la correction de D1, selon l'ordre du dépôt, l'élément à sous-enveloppe pouvait ne pas être migré :
+    // son opération partait dans un élément « Other », et il gardait une sous-enveloppe disparue
+    assertEquals(2, itemsOf(900).size());
+    Glob avion = find(ProjectItem.TYPE, 901);
+    Glob hotel = find(ProjectItem.TYPE, 902);
+    assertNull(hotel.get(ProjectItem.SUB_SERIES));
+    for (Glob item : new Glob[]{avion, hotel}) {
+      assertEquals(MAIN, item.get(ProjectItem.ACCOUNT).intValue());
+      Glob envelope = repository.findLinkTarget(item, ProjectItem.SERIES);
+      assertEquals(MAIN, envelope.get(Series.TARGET_ACCOUNT).intValue());
+      assertEquals(find(Project.TYPE, 900).get(Project.SERIES_GROUP), envelope.get(Series.GROUP));
+    }
+    assertEquals(903, find(Transaction.TYPE, 910).get(Transaction.SERIES).intValue());
+    assertEquals(hotel.get(ProjectItem.SERIES), find(Transaction.TYPE, 911).get(Transaction.SERIES));
   }
 
   public void testTransferItemOnSeveralMainAccountsIsSplitPerAccount() throws Exception {
