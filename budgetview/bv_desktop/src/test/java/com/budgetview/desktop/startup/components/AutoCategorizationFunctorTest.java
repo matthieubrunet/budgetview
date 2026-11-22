@@ -281,12 +281,10 @@ public class AutoCategorizationFunctorTest extends AllTriggersTestCase {
     checkToCategorize(imported(account, 202404, 15, 25, "CHEQUE 1238", TransactionType.DEPOSIT));
   }
 
-  /**
-   * Défaut soupçonné, suite de DefaultTransactionAnalyzerTest.testBnpOfxChecksAndWithdrawalsAreNotRecognized : un
-   * chèque d'un relevé OFX de la BNP est un prélèvement de libellé de catégorisation « CHEQUE », et prend l'enveloppe
-   * des derniers chèques.
-   */
-  public void testBnpOfxCheckTakesTheEnvelopeOfThePreviousChecks() throws Exception {
+  // Limite : seul le type écarte un chèque. Un chèque que ni le type OFX (CHECK) ni une règle de la banque ne
+  // reconnaît est un prélèvement de libellé de catégorisation « CHEQUE », et prend l'enveloppe des derniers chèques
+  // (voir DefaultTransactionAnalyzerTest.testOfxChecksAndWithdrawalsAreRecognizedWhenNoBankRuleApplies).
+  public void testCheckNotRecognizedAsSuchTakesTheEnvelopeOfThePreviousChecks() throws Exception {
     Glob doctor = createEnvelope("Santé", 100);
     past(account, 202402, 9, -20, "CHEQUE 1234", doctor);
     past(account, 202403, 9, -20, "CHEQUE 1235", doctor);

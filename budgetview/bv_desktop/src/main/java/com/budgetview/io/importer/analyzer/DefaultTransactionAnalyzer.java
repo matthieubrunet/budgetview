@@ -2,6 +2,7 @@ package com.budgetview.io.importer.analyzer;
 
 import com.budgetview.model.Bank;
 import com.budgetview.model.BankFormat;
+import com.budgetview.model.ImportType;
 import com.budgetview.model.Transaction;
 import com.budgetview.model.TransactionType;
 import org.globsframework.model.Glob;
@@ -99,6 +100,9 @@ public class DefaultTransactionAnalyzer implements TransactionAnalyzer {
         }
       }
 
+      if (!processed) {
+        setOfxCheckOrWithdrawalType(transaction, repository);
+      }
       for (TransactionTypeFinalizer finalizer : finalizers) {
         finalizer.processTransaction(transaction, repository);
       }
@@ -108,6 +112,24 @@ public class DefaultTransactionAnalyzer implements TransactionAnalyzer {
       if (transaction.get(Transaction.LABEL) == null) {
         repository.update(transaction.getKey(), Transaction.LABEL, "");
       }
+    }
+  }
+
+  /**
+   * Règle commune à toutes les banques, quand aucune de leurs règles ne s'applique : le type OFX CHECK donne un chèque,
+   * ATM un retrait. Ces opérations ne sont pas catégorisées d'office (AutoCategorizationFunctor). Une opération déjà
+   * typée (relevé de carte) garde son type.
+   */
+  private void setOfxCheckOrWithdrawalType(Glob transaction, GlobRepository repository) {
+    if (Transaction.getImportType(transaction) != ImportType.OFX || transaction.get(Transaction.TRANSACTION_TYPE) != null) {
+      return;
+    }
+    String bankType = transaction.get(Transaction.BANK_TRANSACTION_TYPE);
+    if ("CHECK".equals(bankType)) {
+      repository.update(transaction.getKey(), Transaction.TRANSACTION_TYPE, TransactionType.CHECK.getId());
+    }
+    else if ("ATM".equals(bankType)) {
+      repository.update(transaction.getKey(), Transaction.TRANSACTION_TYPE, TransactionType.WITHDRAWAL.getId());
     }
   }
 
