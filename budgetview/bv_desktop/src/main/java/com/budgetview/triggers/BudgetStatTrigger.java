@@ -194,8 +194,6 @@ public class BudgetStatTrigger implements ChangeSetListener {
 
       budgetAreaAmounts.clear();
       Integer lastTransactionMonthId = currentMonth.get(CurrentMonth.LAST_TRANSACTION_MONTH);
-      BudgetAreaAmounts savingsInAmounts = new BudgetAreaAmounts(BudgetArea.TRANSFER);
-      BudgetAreaAmounts savingsOutAmounts = new BudgetAreaAmounts(BudgetArea.TRANSFER);
 
       for (Glob stat : SeriesStat.getAllSummarySeriesForMonth(monthId, repository)) {
         Glob series = SeriesStat.getSeries(stat, repository);
@@ -226,17 +224,8 @@ public class BudgetStatTrigger implements ChangeSetListener {
               continue;
             }
           }
-          if (toAccount != null && AccountType.MAIN.getId().equals(toAccount.get(Account.ACCOUNT_TYPE))) {
-            savingsInAmounts.addValues(stat, lastTransactionMonthId);
-          }
-          else {
-            savingsOutAmounts.addValues(stat, lastTransactionMonthId);
-          }
-          amounts.addValues(stat, lastTransactionMonthId);
         }
-        else {
-          amounts.addValues(stat, lastTransactionMonthId);
-        }
+        amounts.addValues(stat, lastTransactionMonthId);
       }
 
       FieldValuesBuilder values = new FieldValuesBuilder();
@@ -267,27 +256,7 @@ public class BudgetStatTrigger implements ChangeSetListener {
         }
       }
 
-      values.set(BudgetStat.EXPENSE, expensesAmounts.getAmount());
-      values.set(BudgetStat.EXPENSE_PLANNED, expensesAmounts.getPlannedAmount());
-      values.set(BudgetStat.EXPENSE_REMAINING, expensesAmounts.getRemainingPositiveAmount());
-      values.set(BudgetStat.EXPENSE_OVERRUN, expensesAmounts.getOverrunPositiveAmount());
       values.set(BudgetStat.EXPENSE_SUMMARY, expensesAmounts.getSummaryAmount());
-
-      values.set(BudgetStat.SAVINGS_IN, savingsInAmounts.getAmount());
-      values.set(BudgetStat.SAVINGS_IN_PLANNED, savingsInAmounts.getPlannedAmount());
-      values.set(BudgetStat.SAVINGS_IN_POSITIVE_REMAINING, savingsInAmounts.getRemainingPositiveAmount());
-      values.set(BudgetStat.SAVINGS_IN_POSITIVE_OVERRUN, savingsInAmounts.getOverrunPositiveAmount());
-      values.set(BudgetStat.SAVINGS_IN_NEGATIVE_REMAINING, savingsInAmounts.getRemainingNegativeAmount());
-      values.set(BudgetStat.SAVINGS_IN_NEGATIVE_OVERRUN, savingsInAmounts.getOverrunNegativeAmount());
-      values.set(BudgetStat.SAVINGS_IN_SUMMARY, savingsInAmounts.getSummaryAmount());
-
-      values.set(BudgetStat.SAVINGS_IN, savingsOutAmounts.getAmount());
-      values.set(BudgetStat.SAVINGS_OUT_PLANNED, savingsOutAmounts.getPlannedAmount());
-      values.set(BudgetStat.SAVINGS_OUT_POSITIVE_REMAINING, savingsOutAmounts.getRemainingPositiveAmount());
-      values.set(BudgetStat.SAVINGS_OUT_POSITIVE_OVERRUN, savingsOutAmounts.getOverrunPositiveAmount());
-      values.set(BudgetStat.SAVINGS_OUT_NEGATIVE_OVERRUN, savingsOutAmounts.getOverrunNegativeAmount());
-      values.set(BudgetStat.SAVINGS_OUT_NEGATIVE_REMAINING, savingsOutAmounts.getRemainingNegativeAmount());
-      values.set(BudgetStat.SAVINGS_OUT_SUMMARY, savingsOutAmounts.getSummaryAmount());
 
       values.set(BudgetStat.UNCATEGORIZED_ABS, Uncategorized.getAbsAmount(monthId, repository));
 

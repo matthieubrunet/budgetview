@@ -33,12 +33,12 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     checkArea(202403, BudgetArea.VARIABLE, "observed -250.0, planned -300.0, remaining 0.0/-50.0, overrun 0.0/0.0, summary -250.0");
     checkArea(202404, BudgetArea.VARIABLE, "observed -100.0, planned -300.0, remaining 0.0/-200.0, overrun 0.0/0.0, summary -300.0");
     checkArea(202405, BudgetArea.VARIABLE, "observed 0.0, planned -300.0, remaining 0.0/-300.0, overrun 0.0/0.0, summary -300.0");
-    checkTotals(202403, "expense -250.0 (planned -300.0, summary -250.0), balance -250.0, uncategorized 0.0 (abs 0.0)");
-    checkTotals(202404, "expense -100.0 (planned -300.0, summary -300.0), balance -300.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202403, "expense -250.0, balance -250.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202404, "expense -300.0, balance -300.0, uncategorized 0.0 (abs 0.0)");
 
     categorize(createTransaction(account, 202404, 12, -250, "AUCHAN"), courses);
     checkArea(202404, BudgetArea.VARIABLE, "observed -350.0, planned -300.0, remaining 0.0/0.0, overrun 0.0/-50.0, summary -350.0");
-    checkTotals(202404, "expense -350.0 (planned -300.0, summary -350.0), balance -350.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202404, "expense -350.0, balance -350.0, uncategorized 0.0 (abs 0.0)");
 
     repository.update(SeriesBudget.get(courses.get(Series.ID), 202405, repository).getKey(), SeriesBudget.PLANNED_AMOUNT, -500.);
     checkArea(202405, BudgetArea.VARIABLE, "observed 0.0, planned -500.0, remaining 0.0/-500.0, overrun 0.0/0.0, summary -500.0");
@@ -62,11 +62,11 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     // Pour un revenu, reste et dépassement sont positifs
     checkArea(202404, BudgetArea.INCOME, "observed 1800.0, planned 2000.0, remaining 200.0/0.0, overrun 0.0/0.0, summary 2000.0");
     checkArea(202405, BudgetArea.INCOME, "observed 0.0, planned 2000.0, remaining 2000.0/0.0, overrun 0.0/0.0, summary 2000.0");
-    checkTotals(202404, "expense 0.0 (planned 0.0, summary 0.0), balance 2000.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202404, "expense 0.0, balance 2000.0, uncategorized 0.0 (abs 0.0)");
 
     categorize(createTransaction(account, 202404, 2, 300, "PRIME"), salaire);
     checkArea(202404, BudgetArea.INCOME, "observed 2100.0, planned 2000.0, remaining 0.0/0.0, overrun 100.0/0.0, summary 2100.0");
-    checkTotals(202404, "expense 0.0 (planned 0.0, summary 0.0), balance 2100.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202404, "expense 0.0, balance 2100.0, uncategorized 0.0 (abs 0.0)");
   }
 
   public void testMonthBalance() throws Exception {
@@ -83,9 +83,9 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     checkArea(202404, BudgetArea.RECURRING, "observed -700.0, planned -700.0, remaining 0.0/0.0, overrun 0.0/0.0, summary -700.0");
     // Bilan du mois : totaux retenus des revenus et dépenses (2 000 - 700 - 300), plus ce qui reste à catégoriser
     // (-40 + 30), dont la valeur absolue sert à la ligne « À catégoriser » des analyses
-    checkTotals(202404, "expense -800.0 (planned -1000.0, summary -1000.0), balance 990.0, uncategorized -10.0 (abs 70.0)");
-    checkTotals(202405, "expense 0.0 (planned -1000.0, summary -1000.0), balance 1000.0, uncategorized 0.0 (abs 0.0)");
-    checkTotals(202401, "expense 0.0 (planned -1000.0, summary 0.0), balance 0.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202404, "expense -1000.0, balance 990.0, uncategorized -10.0 (abs 70.0)");
+    checkTotals(202405, "expense -1000.0, balance 1000.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202401, "expense 0.0, balance 0.0, uncategorized 0.0 (abs 0.0)");
   }
 
   public void testUncategorizedSavingsOperationsCount() throws Exception {
@@ -95,7 +95,7 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     createTransaction(livret, 202404, 11, -500, "RETRAIT");
 
     // À SIGNALER : l'opération du livret, non catégorisée, entre dans le bilan des comptes courants (jusqu'à sa catégorisation)
-    checkTotals(202404, "expense 0.0 (planned 0.0, summary 0.0), balance -540.0, uncategorized -540.0 (abs 540.0)");
+    checkTotals(202404, "expense 0.0, balance -540.0, uncategorized -540.0 (abs 540.0)");
   }
 
   public void testTransfersCountWhenTheyCrossMainAccounts() throws Exception {
@@ -111,25 +111,14 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
 
     // Le virement et sa série miroir ne comptent qu'une fois, du côté du compte courant
     checkArea(202404, BudgetArea.TRANSFER, "observed -100.0, planned -100.0, remaining 0.0/0.0, overrun 0.0/0.0, summary -100.0");
-    checkTotals(202404, "expense -100.0 (planned -100.0, summary -100.0), balance -101.0, uncategorized -1.0 (abs 1.0)");
+    checkTotals(202404, "expense -100.0, balance -101.0, uncategorized -1.0 (abs 1.0)");
 
     // Du livret vers le compte courant : +50 ; entre deux livrets, ou entre deux comptes courants : rien
     createTransfer("Retrait", livret, account, -50);
     createTransfer("Livrets", livret, ldd, -30);
     createTransfer("Comptes", account, second, -20);
     checkArea(202405, BudgetArea.TRANSFER, "observed 0.0, planned -50.0, remaining 50.0/-100.0, overrun 0.0/0.0, summary -50.0");
-    checkTotals(202405, "expense 0.0 (planned -50.0, summary -50.0), balance -50.0, uncategorized 0.0 (abs 0.0)");
-
-    // À SIGNALER, sans effet (aucun lecteur) : SAVINGS_IN reçoit le montant des virements sortants (BudgetStatTrigger,
-    // « values.set(BudgetStat.SAVINGS_IN, savingsOutAmounts.getAmount()) »), son prévu celui des entrants
-    Glob stat = repository.get(Key.create(BudgetStat.TYPE, 202405));
-    assertEquals(0.0, stat.get(BudgetStat.SAVINGS_IN));
-    assertEquals(50.0, stat.get(BudgetStat.SAVINGS_IN_PLANNED));
-    assertEquals(-100.0, stat.get(BudgetStat.SAVINGS_OUT_PLANNED));
-    // À SIGNALER, sans effet (aucun lecteur) : EXPENSE_REMAINING et EXPENSE_OVERRUN ne gardent que la part positive (ici
-    // les +50 du virement entrant), sans la négative, celle des dépenses (-100 restant sur l'épargne)
-    assertEquals(50.0, stat.get(BudgetStat.EXPENSE_REMAINING));
-    assertEquals(0.0, stat.get(BudgetStat.EXPENSE_OVERRUN));
+    checkTotals(202405, "expense -50.0, balance -50.0, uncategorized 0.0 (abs 0.0)");
   }
 
   public void testDeferredCard() throws Exception {
@@ -140,8 +129,8 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     Glob cb = createTransaction(card, 202404, 8, -100, "CB");
 
     // Non catégorisée : le reste à catégoriser la compte en mai (mois du débit), sa valeur absolue en avril (mois de l'achat)
-    checkTotals(202404, "expense 0.0 (planned -300.0, summary -300.0), balance -301.0, uncategorized -1.0 (abs 101.0)");
-    checkTotals(202405, "expense 0.0 (planned -300.0, summary -300.0), balance -400.0, uncategorized -100.0 (abs 0.0)");
+    checkTotals(202404, "expense -300.0, balance -301.0, uncategorized -1.0 (abs 101.0)");
+    checkTotals(202405, "expense -300.0, balance -400.0, uncategorized -100.0 (abs 0.0)");
 
     // Catégorisée : au budget de mai, mois du débit
     categorize(cb, courses);
@@ -154,7 +143,7 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     checkArea(202405, BudgetArea.OTHER, "observed -100.0, planned 0.0, remaining 0.0/0.0, overrun 0.0/-100.0, summary -100.0");
     // Le bilan et le total des dépenses (barre « Dépenses » du graphique de bilan) excluent « Autres » : le prélèvement de la
     // carte est déjà compté par ses opérations (jusqu'au 2026-11-22, le total des dépenses le comptait : -400)
-    checkTotals(202405, "expense -100.0 (planned -300.0, summary -300.0), balance -300.0, uncategorized 0.0 (abs 0.0)");
+    checkTotals(202405, "expense -300.0, balance -300.0, uncategorized 0.0 (abs 0.0)");
 
     // La carte n'a pas de solde par mois : ses opérations comptent sur le compte courant
     assertNull(repository.find(Key.create(AccountStat.ACCOUNT, card.get(Account.ID), AccountStat.MONTH, 202404)));
@@ -259,14 +248,12 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
                  ", summary " + stat.get(BudgetStat.getSummary(area)));
   }
 
-  /** Total des dépenses (tout sauf les revenus), bilan du mois, reste à catégoriser. */
+  /** Total retenu des dépenses (tout sauf les revenus et « Autres »), bilan du mois, reste à catégoriser. */
   private void checkTotals(int monthId, String expected) {
     Glob stat = repository.get(Key.create(BudgetStat.TYPE, monthId));
     assertEquals(expected,
-                 "expense " + stat.get(BudgetStat.EXPENSE) +
-                 " (planned " + stat.get(BudgetStat.EXPENSE_PLANNED) +
-                 ", summary " + stat.get(BudgetStat.EXPENSE_SUMMARY) +
-                 "), balance " + stat.get(BudgetStat.MONTH_BALANCE) +
+                 "expense " + stat.get(BudgetStat.EXPENSE_SUMMARY) +
+                 ", balance " + stat.get(BudgetStat.MONTH_BALANCE) +
                  ", uncategorized " + stat.get(BudgetStat.UNCATEGORIZED) +
                  " (abs " + stat.get(BudgetStat.UNCATEGORIZED_ABS) + ")");
   }

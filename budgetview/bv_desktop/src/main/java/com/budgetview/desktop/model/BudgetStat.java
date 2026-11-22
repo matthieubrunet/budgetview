@@ -43,18 +43,6 @@ public class BudgetStat {
   public static DoubleField INCOME_NEGATIVE_OVERRUN;
 
   @DefaultDouble(0.0)
-  public static DoubleField EXPENSE;
-
-  @DefaultDouble(0.0)
-  public static DoubleField EXPENSE_REMAINING;
-
-  @DefaultDouble(0.0)
-  public static DoubleField EXPENSE_OVERRUN;
-
-  @DefaultDouble(0.0)
-  public static DoubleField EXPENSE_PLANNED;
-
-  @DefaultDouble(0.0)
   public static DoubleField EXPENSE_SUMMARY;
 
   @DefaultDouble(0.0)
@@ -163,59 +151,13 @@ public class BudgetStat {
   public static DoubleField SAVINGS_NEGATIVE_OVERRUN;
 
   @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN_POSITIVE_REMAINING;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN_NEGATIVE_REMAINING;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN_PLANNED;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN_SUMMARY;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN_POSITIVE_OVERRUN;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_IN_NEGATIVE_OVERRUN;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_OUT_POSITIVE_REMAINING;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_OUT_NEGATIVE_REMAINING;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_OUT_PLANNED;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_OUT_SUMMARY;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_OUT_POSITIVE_OVERRUN;
-
-  @DefaultDouble(0.0)
-  public static DoubleField SAVINGS_OUT_NEGATIVE_OVERRUN;
-
-  @DefaultDouble(0.0)
   public static DoubleField UNCATEGORIZED;
 
   @DefaultDouble(0.0)
   public static DoubleField UNCATEGORIZED_ABS;
 
-  public static DoubleField[] EXPENSE_FIELDS;
-  public static DoubleField[] EXPENSE_REMAINING_FIELDS;
-
   static {
     TypeLoader.init(BudgetStat.class, "budgetStat");
-    EXPENSE_FIELDS = new DoubleField[]{VARIABLE, RECURRING, EXTRAS};
-    EXPENSE_REMAINING_FIELDS = new DoubleField[]{VARIABLE_NEGATIVE_REMAINING, VARIABLE_POSITIVE_REMAINING,
-                                                 RECURRING_NEGATIVE_REMAINING, RECURRING_POSITIVE_REMAINING,
-                                                 EXTRAS_NEGATIVE_REMAINING, EXTRAS_POSITIVE_REMAINING};
   }
 
   public static DoubleField getPositiveRemaining(BudgetArea budgetArea) {
