@@ -86,12 +86,17 @@ public class BudgetStatTrigger implements ChangeSetListener {
 
     Integer[] months = repository.getAll(Month.TYPE).getSortedArray(Month.ID);
     for (Integer accountId : accountIds) {
+      // Un compte clos n'a plus de soldes apres son mois de cloture
+      Glob account = repository.find(Key.create(Account.TYPE, accountId));
+      Integer closedMonth = (account != null) && (account.get(Account.CLOSED_DATE) != null) ?
+                            Integer.valueOf(Month.getMonthId(account.get(Account.CLOSED_DATE))) : null;
       Glob last = null;
       for (Integer month : months) {
         Glob current = repository.find(Key.create(AccountStat.ACCOUNT, accountId, AccountStat.MONTH, month));
-        if ((current == null) && (last != null)) {
+        if ((current == null) && (last != null) && ((closedMonth == null) || (month <= closedMonth))) {
           Double lastEnd = last.get(AccountStat.END_POSITION);
-          repository.create(AccountStat.TYPE,
+          // La ligne creee sert de reference au mois suivant : la recopie va jusqu'au dernier mois
+          current = repository.create(AccountStat.TYPE,
                             value(AccountStat.MONTH, month),
                             value(AccountStat.ACCOUNT, accountId),
                             value(AccountStat.BEGIN_POSITION, lastEnd),

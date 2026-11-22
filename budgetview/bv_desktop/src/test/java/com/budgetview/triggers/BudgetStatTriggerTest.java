@@ -196,10 +196,11 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     // Mois suivant la dernière opération : solde de fin recopié
     checkAccountStat(account, 202402, "begin 1000.0, min 1000.0, futureMin 1000.0, end 1000.0, count 1, totalAtMin 1000.0");
     checkSummary(202402, "begin 1000.0, min 1000.0, futureMin 1000.0, end 1000.0, count 1, totalAtMin 1000.0");
-    // DÉFAUT soupçonné : la recopie ne remplit qu'un mois (BudgetStatTrigger.computeStat, « last = current » remet last à
-    // null après une recopie). Au-delà, plus de solde : la frise prend 0 et la ligne « Comptes courants » des analyses est vide.
-    checkAccountStat(account, 202403, "none");
-    checkSummary(202403, "none");
+    // Recopie jusqu'au dernier mois, avril 2025 (jusqu'au 2026-11-22, un seul mois recopié : au-delà, la frise prenait 0 et
+    // la ligne « Comptes courants » des analyses était vide)
+    checkAccountStat(account, 202504, "begin 1000.0, min 1000.0, futureMin 1000.0, end 1000.0, count 1, totalAtMin 1000.0");
+    checkSummary(202504, "begin 1000.0, min 1000.0, futureMin 1000.0, end 1000.0, count 1, totalAtMin 1000.0");
+    checkSummary(202505, "none");
   }
 
   public void testSeveralAccounts() throws Exception {
@@ -221,14 +222,15 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     checkAccountStat(first, 202404, "begin 1000.0, min 100.0, futureMin NaN, end 1600.0, count 2, totalAtMin 300.0");
     checkAccountStat(second, 202404, "begin 200.0, min 100.0, futureMin NaN, end 100.0, count 2, totalAtMin 200.0");
 
-    // Compte clos en février : compté jusqu'à son mois de clôture, recopié le mois suivant (avec l'ancien nombre de comptes)
+    // Compte clos en février : compté jusqu'à son mois de clôture, plus recopié ensuite (jusqu'au 2026-11-22, recopié en
+    // mars avec l'ancien nombre de comptes)
     checkAccountStat(old, 202402, "begin 300.0, min 0.0, futureMin NaN, end 0.0, count 3, totalAtMin 1200.0");
-    checkAccountStat(old, 202403, "begin 0.0, min 0.0, futureMin 0.0, end 0.0, count 3, totalAtMin 1200.0");
+    checkAccountStat(old, 202403, "none");
     checkAccountStat(old, 202404, "none");
 
-    // Après la dernière opération : un seul mois recopié (voir testAccountWithTheOpeningOperationOnly)
+    // Après la dernière opération : soldes recopiés (voir testAccountWithTheOpeningOperationOnly)
     checkSummary(202405, "begin 1700.0, min 1700.0, futureMin 1700.0, end 1700.0, count 2, totalAtMin 1700.0");
-    checkSummary(202406, "none");
+    checkSummary(202406, "begin 1700.0, min 1700.0, futureMin 1700.0, end 1700.0, count 2, totalAtMin 1700.0");
 
     // L'épargne a son propre total
     checkAccountStat(livret, 202404, "begin 5000.0, min 4950.0, futureMin NaN, end 4950.0, count 1, totalAtMin 4950.0");
