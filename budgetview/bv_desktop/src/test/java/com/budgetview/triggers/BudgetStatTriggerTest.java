@@ -152,10 +152,9 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
       .getFirst();
     categorize(createTransaction(account, 202405, 5, -100, "PRELEVEMENT CARTE"), deferredSeries);
     checkArea(202405, BudgetArea.OTHER, "observed -100.0, planned 0.0, remaining 0.0/0.0, overrun 0.0/-100.0, summary -100.0");
-    // DÉFAUT soupçonné : le bilan exclut « Autres » (le prélèvement de la carte, déjà compté par ses opérations), mais pas
-    // le total des dépenses (EXPENSE_SUMMARY, barre « Dépenses » du graphique de bilan des analyses) : -400 au lieu de -300.
-    // DeferredTest.testDeferredSpecificSeriesNotShownInAnalysisView veut la série de la carte absente des analyses.
-    checkTotals(202405, "expense -200.0 (planned -300.0, summary -400.0), balance -300.0, uncategorized 0.0 (abs 0.0)");
+    // Le bilan et le total des dépenses (barre « Dépenses » du graphique de bilan) excluent « Autres » : le prélèvement de la
+    // carte est déjà compté par ses opérations (jusqu'au 2026-11-22, le total des dépenses le comptait : -400)
+    checkTotals(202405, "expense -100.0 (planned -300.0, summary -300.0), balance -300.0, uncategorized 0.0 (abs 0.0)");
 
     // La carte n'a pas de solde par mois : ses opérations comptent sur le compte courant
     assertNull(repository.find(Key.create(AccountStat.ACCOUNT, card.get(Account.ID), AccountStat.MONTH, 202404)));

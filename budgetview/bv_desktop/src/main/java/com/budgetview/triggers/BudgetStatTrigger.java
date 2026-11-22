@@ -255,7 +255,9 @@ public class BudgetStatTrigger implements ChangeSetListener {
         values.set(BudgetStat.getPositiveOverrun(budgetArea), amounts.getOverrunPositiveAmount());
         values.set(BudgetStat.getNegativeOverrun(budgetArea), amounts.getOverrunNegativeAmount());
 
-        if (!budgetArea.isIncome()) {
+        // « Autres » (prelevement des cartes a debit differe) est deja compte par les operations de la carte,
+        // comme pour le bilan du mois (getBalance)
+        if (!budgetArea.isIncome() && budgetArea != BudgetArea.OTHER) {
           expensesAmounts.addValues(amounts);
         }
       }
