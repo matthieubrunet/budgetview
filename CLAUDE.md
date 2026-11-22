@@ -55,9 +55,19 @@ de code du projet est **Picsou** : on le retrouve dans les noms de classes
   - Sur ce poste, la séparation dev / réel tient aux dossiers : `run-dev.sh` force le sien (`~/.budgetview-dev`
     ou `BV_DEV_DATA`), l'app empaquetée suit `redirect.txt` (Dropbox). Pour essayer un premier démarrage :
     `BV_DEV_DATA=/tmp/bv-essai ./run-dev.sh` (dossier vide → compte sans mot de passe créé d'office).
+  - Dossier Dropbox (`~/Library/CloudStorage/Dropbox/Applications/BudgetView`) : client Dropbox arrêté, ses
+    fichiers « en ligne seulement » (`ls -lO` : `dataless`) disparaissent du disque et `data/users/` paraît
+    **vide** (constaté le 2026-11-22). Avant de lancer BudgetView sur les données réelles : Dropbox lancé et
+    dossier « disponible hors connexion ». Sinon l'appli trouverait un dossier sans utilisateur.
 - Paquets principaux sous `com.budgetview` :
   - `model/` : les `GlobType` métier (Account, Transaction, Series, SeriesBudget,
-    Project, Month…) ; `model/upgrade` pour la migration des données.
+    Project, Month…).
+  - `desktop/upgrade/triggers` : ce qui reste de la migration (`UpgradeTrigger`, `ConfigUpgradeTrigger`).
+    Les données et sauvegardes d'avant la **5.0 (jar 155)** sont refusées avec un message depuis le 2026-11-22,
+    et leur code de conversion supprimé (chantier « Formats et migrations d'avant la 5.0 », docs/audit-code.md).
+    Les données de Matthieu gardent des enregistrements anciens (`realAccount` V2, `transactionImport` V4) :
+    un snapshot ou une sauvegarde recopie un enregistrement sans le réécrire, seul un enregistrement modifié
+    passe au format courant. Ne supprimer un lecteur qu'après relevé des versions présentes.
   - `desktop/` : l'IHM, un paquet par écran/fonction (budget, categorization,
     accounts, projects, analysis, dashboard…).
   - `triggers/` : logique réactive recalculée sur changement du repository globs.
@@ -172,10 +182,16 @@ l'application officielle, y compris celui désigné par son `redirect.txt`, qui 
     (ex. `accountPositionError` après un import dont le solde diffère). Le décodeur de journal de `Dump`
     (`dumpJournal`, code mort) ne correspond pas au format de ces fichiers.
   - Pour voir des valeurs : capture de la fenêtre (ci-dessus), ou demander le mot de passe du compte de test.
+  - Versions des enregistrements : écrites **en clair** à côté du nom de type (seules les données sont chiffrées).
+    On peut donc relever les formats présents sans mot de passe.
   - Non-régression du format après un changement de la persistance (`prevayler`, `persistence/`) : copier
-    `~/BudgetView-sauvegardes/5.01-avant-6.00-2026-11-16/dropbox-BudgetView` (retirer `data/app.lock`), lancer `Dump`
+    `~/BudgetView-sauvegardes/2026-11-22-dropbox-BudgetView` (la plus récente ; celle du 2026-11-16 ne contient pas
+    le travail du 16 après-midi), retirer `data/app.lock`, lancer `Dump`
     dessus (il ouvre `users/` par `PRootDataManager`, donc relit snapshot et journal par Prevayler), vérifier qu'il
     retrouve l'utilisateur, puis `diff -rq` entre le `users/` d'origine et celui de la copie (fait en audit 2c).
+    Le compte de Matthieu est un `autologUser` : sur la copie, le chargement complet par
+    `DirectAccountDataManager.getUserData` puis `decrypt` (avec le contrôle des versions) relit chaque enregistrement
+    (26 195 le 2026-11-22, aucun refus). Les données restent sur le poste : rien n'en sort.
   - Le jar de la 5.01 (`/Applications/BudgetView.app/Contents/Resources/app/budgetview_bundle.jar`) est
     obfusqué, avec des noms qui ne diffèrent que par la casse : ne pas l'extraire sur le disque du Mac,
     qui ignore la casse. Le lire avec `zipfile` (Python).
@@ -195,7 +211,7 @@ l'application officielle, y compris celui désigné par son `redirect.txt`, qui 
 ## Tests de bv_desktop
 
 ```sh
-caffeinate -i mvn test -pl budgetview/bv_desktop       # ~3 min, 1 094 tests, 168 classes, 3 JVM (Apple M5, 2026-11-22)
+caffeinate -i mvn test -pl budgetview/bv_desktop       # ~4 min, 1 118 tests, 169 classes, 3 JVM (Apple M5, 2026-11-22)
 mvn test -pl budgetview/bv_desktop -Dtest=LoginTest    # une classe (liste séparée par des virgules)
 mvn test -pl budgetview/bv_desktop -Dtest='ImportTest#testA+testB'   # des méthodes ; lance aussi une classe exclue du pom
 mvn -Pcoverage test -pl budgetview/bv_desktop && docs/audit/coverage.sh   # couverture JaCoCo → target/coverage/
@@ -241,6 +257,12 @@ Adaptations des tests faites pour la 6.00 :
 - Ne jamais lancer deux `mvn test` en même temps : ils écrivent dans le même `target/`. Pendant une suite
   complète, lire ou éditer les sources reste possible (les classes sont déjà compilées).
 - Contrôle des données en échec : `OperationChecker.checkDataIsOk` affiche le détail des erreurs trouvées.
+- Écran de connexion : `logout()` vide les champs, **et le message affiché avec eux**. Un message d'erreur se pose
+  donc après `logout()`, jamais avant (corrigé deux fois dans `MainWindow` le 2026-11-22).
+- Provoquer un échec de chargement (`PicsouInit.PreLoadData.load`) en test : un snapshot sans `versionInformation`.
+  `DataCheckingService` ouvre d'abord une boîte de dialogue, à fermer (voir `LoginTest.testDataLoadFailureMessage…`).
+- Un test fonctionnel qui écrit dans le dossier d'un utilisateur doit prendre le dossier **le plus récemment
+  modifié** : d'autres tests de la même JVM y laissent les leurs.
 - Test unitaire sur un repository globs construit à la main : y charger les constantes et les `MonthDay`
   comme `PicsouInit` (`GlobRepositoryBuilder.init(…).add(DesktopModel.get().getConstants())`, puis
   `PicsouInit.createTransientDataForNewUser`), sinon le contrôle des liens (`GlobCheck.linksAreAllConnected`)
