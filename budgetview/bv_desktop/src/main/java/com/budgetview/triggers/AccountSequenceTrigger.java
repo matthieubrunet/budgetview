@@ -1,6 +1,5 @@
 package com.budgetview.triggers;
 
-import com.budgetview.desktop.accounts.utils.AutomaticAccountComparator;
 import com.budgetview.model.Account;
 import org.globsframework.metamodel.GlobType;
 import org.globsframework.model.*;
@@ -36,12 +35,5 @@ public class AccountSequenceTrigger implements ChangeSetListener {
   }
 
   public void globsReset(GlobRepository repository, Set<GlobType> changedTypes) {
-  }
-
-  public static void resetSequence(GlobRepository repository) {
-    int sequence = 0;
-    for (Glob account : repository.getAll(Account.TYPE).sortSelf(new AutomaticAccountComparator())) {
-      repository.update(account.getKey(), Account.SEQUENCE, sequence++);
-    }
   }
 }

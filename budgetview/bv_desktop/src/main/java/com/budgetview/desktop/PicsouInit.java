@@ -261,13 +261,6 @@ public class PicsouInit {
       finally {
         exceptionHandler.setFirstReset(false);
         repository.removeTrigger(upgradeTrigger);
-        repository.startChangeSet();
-        try {
-          upgradeTrigger.postProcessing(repository);
-        }
-        finally {
-          repository.completeChangeSet();
-        }
       }
       repository.update(AddOns.KEY,
               value(AddOns.ANALYSIS, true),

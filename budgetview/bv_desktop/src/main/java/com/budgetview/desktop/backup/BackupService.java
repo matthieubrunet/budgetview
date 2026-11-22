@@ -172,7 +172,6 @@ public class BackupService {
 
     repository.startChangeSet();
     try {
-      upgradeTrigger.postProcessing(repository);
       for (Trigger trigger : postRestoreTriggers) {
         trigger.process(repository);
       }

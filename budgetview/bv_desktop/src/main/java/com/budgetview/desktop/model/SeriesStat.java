@@ -232,17 +232,6 @@ public class SeriesStat {
     };
   }
 
-  public static GlobMatcher summariesLinkedToSeries(final org.globsframework.model.Key seriesKey) {
-    return new GlobMatcher() {
-      public boolean matches(Glob seriesStat, GlobRepository repository) {
-        return (seriesStat != null) &&
-               isSummary(seriesStat) &&
-               Objects.equals(seriesStat.get(SeriesStat.TARGET_TYPE), SeriesType.SERIES.getId()) &&
-               Objects.equals(seriesStat.get(SeriesStat.TARGET), seriesKey.get(Series.ID));
-      }
-    };
-  }
-
 
   public static GlobList getAllSummaryMonthsForSeries(Glob series, GlobRepository repository) {
     return getAllSummaryMonths(series.get(Series.ID), SeriesType.SERIES, repository);

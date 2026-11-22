@@ -3,7 +3,6 @@ package com.budgetview.model;
 import com.budgetview.desktop.model.AccountWeather;
 import com.budgetview.desktop.model.WeatherType;
 import com.budgetview.io.importer.csv.CsvType;
-import com.budgetview.model.deprecated.*;
 import com.budgetview.session.serialization.SerializationManager;
 import com.budgetview.shared.model.AccountType;
 import com.budgetview.shared.model.BudgetArea;
@@ -20,7 +19,6 @@ public class PicsouModel {
                           Bank.TYPE,
                           BankFormat.TYPE,
                           BankEntity.TYPE,
-                          Category.TYPE,
                           Month.TYPE,
                           CurrentMonth.TYPE,
                           Transaction.TYPE,
@@ -37,7 +35,6 @@ public class PicsouModel {
                           ProfileType.TYPE,
                           AppVersionInformation.TYPE,
                           UserVersionInformation.TYPE,
-                          AccountPositionThreshold.TYPE,
                           DeferredCardDate.TYPE,
                           Notes.TYPE,
                           SignpostStatus.TYPE,
