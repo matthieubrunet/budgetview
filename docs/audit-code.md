@@ -233,6 +233,42 @@ Des remplacements mécaniques et relisibles, pas une réécriture.
 - Ne pas toucher aux tests fonctionnels qui couvrent des fonctions encore utilisées : ce sont
   eux qui garantissent les autres chantiers.
 
+## Formats et migrations d'avant la 5.0
+
+Décidé par Matthieu le 2026-11-22 : la 6.x ne lit plus les données ni les sauvegardes antérieures à la 5.0 (jar 155,
+2017-10-29), qu'elle refuse avec un message clair (« ouvrez-les avec BudgetView 5.01 »). Seules restent les anciennes
+versions encore présentes dans ses données de la 5.01. Relevé et apprentissages : [tests-unitaires.md](tests-unitaires.md),
+« Migration des données » (le lot F3c y est absorbé).
+
+- [x] **A. Formats** : contrôle central des versions, suppression des lecteurs d'avant la 5.0. Fait le 2026-11-22.
+  - `EncryptToTransportDataAccess.checkVersion` refuse, avant tout déchiffrement, toute version qu'un sérialiseur ne
+    déclare pas (`GlobSerializer.canRead`, par défaut la version écrite) : `UnsupportedDataVersion` « trop ancienne »
+    (version inférieure, anciens noms de types, en-têtes de snapshot 2 à 4, journal `Tr`) ou « inconnue » (version
+    plus récente, type ou en-tête inconnu). Jusqu'ici, 25 des 35 sérialiseurs ignoraient en silence une version
+    inconnue. Connexion : message sur l'écran de connexion. Restauration : statut `TOO_OLD`, message dédié, rien
+    d'écrit.
+  - Gardés, pour les données de Matthieu : `RealAccount` V2 (35 comptes) et `TransactionImport` V4 (53 imports) ;
+    `BankEntity` V2, version écrite jusqu'à la 6.0.1.
+  - `BankEntity` écrit désormais la V3 qu'il annonçait mal depuis 2011 : l'URL d'une agence créée par l'utilisateur
+    était perdue à chaque rechargement. La 5.01 relit la V3 ; le lecteur V2 récupère l'URL déjà écrite.
+  - Types retirés : `DeferredCardPeriod`, `SeriesToCategory`, `Synchro` supprimés ; `Category` et
+    `AccountPositionThreshold` sans sérialiseur, gardés pour `UpgradeTrigger.deleteDeprecatedGlobs` (partie B). Leurs
+    enregistrements sont ignorés à la lecture (`SerializationManager.RETIRED_TYPE_NAMES`).
+  - Alias `m` et `o` gardés (types cloud de la 5.0). `users/` inchangé : un snapshot y réécrit tout en V5 après
+    chaque transaction, mais retirer ses anciens lecteurs ferait échouer le démarrage au lieu du message.
+  - Tests : `DataVersionCheckTest` (9), `SerializersFormatTest` (aller-retour des 30 sérialiseurs, relecture de
+    RealAccount V2 et TransactionImport V4), `BankEntitySerializerTest` (3), refus au login (`LoginTest`), à la
+    restauration de `upgrade_jar96_projects` (`BackupRestoreTest`), snapshots et journal (`DirectAccountDataManagerTest`).
+  - Non-régression sur une copie de la sauvegarde du 2026-11-16 : `Dump` retrouve l'utilisateur, `users/` identique ;
+    contrôle rejoué sur les 26 193 enregistrements chargés par `DirectAccountDataManager` : tous lisibles, 1
+    `synchro` ignoré, aucun refus.
+- [ ] **B. Migrations** : étapes de `UpgradeTrigger` pour les jars < 155, refus des données par version du jar,
+  migration 4.0 (`ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`) et leurs tests. À supprimer
+  avec elles : `ProjectUpgradeTest`, `SeriesUpgradeTest` et `DeferredAccountUpgradeTest`, exclus du `pom` depuis la
+  partie A (leurs sauvegardes sont refusées) ; les sauvegardes `testbackups/`, **sauf `upgrade_jar96_projects`**,
+  qu'utilise le test du refus de `BackupRestoreTest` ; `Category` et `AccountPositionThreshold` avec
+  `deleteDeprecatedGlobs`.
+
 ## 1a, inventaire
 
 Fait le 2026-11-16, sans rien modifier.
@@ -1715,3 +1751,4 @@ site : seulement les fichiers modifiés » (`FileHandle.isNewer` forcé à vrai)
 | 2026-11-21 | `siteweaver` supprimé | Module retiré du réacteur et de l'arbre : 85 fichiers, dont 83 de Java (58 du programme, 25 de test, ~5 450 lignes), 67 tests ; dépendances Xerces et Jetty sorties du réacteur. `bv_website/readme.txt` renvoie à l'historique git (`7fc3ff608`). Réacteur : 4 modules construits |
 | 2026-11-21 | 5b, inventaire | Rien de modifié. JaCoCo par test (écouteur JUnit, une session par test, dans une copie) : 1 031 tests, 40 143 sondes ; 8 groupes à couverture identique (16 tests), 63 tests inclus dans un autre, 746 sans sonde propre. Hors `HelpTest`, tous des variantes de données ou des unitaires contenus dans un fonctionnel, à garder. Outils dans `docs/audit/` |
 | 2026-11-21 | 5b, lot A (`HelpTest`) | `HelpTest` supprimé (2 tests, 18 lignes), couvert par `LocalModeTest`. Tests de `bv_desktop` 1 029 verts, 162 classes (1 course d'uispec4j dans `DashboardDatesTest`, verte relancée seule deux fois), 4 min 53 s. **5b terminé, étape 5 terminée, audit terminé** |
+| 2026-11-22 | Formats d'avant la 5.0, partie A | 6 commits. Code principal −3 114 / +192 lignes (35 fichiers), dont 95 lecteurs `deserializeDataV…` et 3 classes de `model/deprecated` ; versions lues 136 → 33 (30 sérialiseurs). Tests +528 lignes, 3 classes et 19 tests ajoutés ; 3 classes de `functests/upgrade` (15 tests) exclues du `pom` (partie B). `budgetview.jar` 4,51 Mo. Tests de `bv_desktop` 1 137 verts avant, 1 141 verts après (171 classes, 4 min 02) ; 1 délai d'uispec4j dans `LoginTest` en cours de route, vert relancé seul trois fois. Données 5.01 relues, aucun refus |

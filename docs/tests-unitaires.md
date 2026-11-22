@@ -303,6 +303,28 @@ Apprentissages du lot :
   post-traitement : pour `SeriesUpgradeV40`, qui passe entre les deux, la série est sans opération.
 - `Glob.toString()` n'affiche que la clé : pour une sonde, parcourir `getType().getFields()`.
 
+**Format des données, 2026-11-22** : traité par le chantier « Formats et migrations d'avant la 5.0 », partie A
+([audit-code.md](audit-code.md)), qui absorbe **F3c**. Ce que le relevé préalable a appris :
+- **La version de chaque enregistrement est en clair**, à côté de ses données chiffrées (`ChangeSetSerializerVisitor`,
+  `SerializedGlob`). On relève donc les versions d'un dossier sans mot de passe : charger snapshot et journaux par
+  `DirectAccountDataManager.getUserData` (sur une **copie**), puis lire les `SerializedGlob`.
+- **Snapshot, sauvegarde et restauration ne réécrivent jamais un enregistrement** : ils recopient les octets et la
+  version d'origine (`DirectAccountDataManager.takeSnapshot`, `BackupService.generate`/`restore`). Seul un
+  enregistrement modifié est réécrit en version courante. D'où, dans les données de la 5.01 de Matthieu, 35
+  `realAccount` en V2 et 53 `transactionImport` en V4, écrits avant la 5.0, et 1 `synchro`, type retiré. Rouvrir des
+  données avec la 5.01 ne les met donc pas au format courant.
+- **Une version inconnue était ignorée en silence** par 25 des 35 `deserializeData` : l'enregistrement était créé
+  avec son seul identifiant, tous ses champs vides. Corrigé : `EncryptToTransportDataAccess.checkVersion` refuse avant
+  tout déchiffrement toute version que le sérialiseur ne déclare pas (`GlobSerializer.canRead`), avec un message à
+  l'utilisateur (`UnsupportedDataVersion`).
+- Les versions écrites n'ont pas changé entre la 5.0 (jar 155), la 5.01 et la 6.0.1, sauf `BankEntity` (V3 depuis
+  `7bc937991`). Une migration de la 6.x qui change un format devra monter la version écrite **et** déclarer l'ancienne
+  dans `canRead`.
+- `users/` n'est pas concerné : un snapshot y est pris après chaque transaction et à la fermeture
+  (`PRootDataManager`), et il réécrit tout `PRootData` en V5 (depuis 2013). Ses anciens lecteurs ne servent qu'à des
+  données jamais rouvertes depuis 2013 ; ils sont gardés, car les retirer ferait échouer le démarrage au lieu
+  d'afficher le message « trop ancien ».
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -425,8 +447,9 @@ Décisions du 2026-11-21 :
     `SeriesErrorsUpgrade.fixMissingGroups` ; y reprendre `ProjectUpgradeTest.disabled_testProjectsWithVariousTranferItemsFromJar125`
     et l'instable `SeriesUpgradeTest`. Fait le 2026-11-22 (« Migration des données ») : trois défauts corrigés,
     `SeriesUpgradeTest` réactivé, test du jar 125 gardé désactivé.
-  - [ ] **F3c. Format des données** : les 38 sérialiseurs versionnés (`deserializeDataV…`), relecture des anciennes
-    versions, non-régression sur une copie de la sauvegarde de la 5.01.
+  - [x] **F3c. Format des données** : les 38 sérialiseurs versionnés (`deserializeDataV…`), relecture des anciennes
+    versions, non-régression sur une copie de la sauvegarde de la 5.01. Absorbé le 2026-11-22 par le chantier
+    « Formats et migrations d'avant la 5.0 », partie A ([audit-code.md](audit-code.md)) : `SerializersFormatTest`.
   - Import JSON (`JsonImporter`) : pas de test. Il ne lit que les relevés de la synchro Budgea, coupée, et rejette
     tout fichier sans compte venu de la synchro (décision de l'audit 1b, « garder sans test » ; audit 5a).
 
