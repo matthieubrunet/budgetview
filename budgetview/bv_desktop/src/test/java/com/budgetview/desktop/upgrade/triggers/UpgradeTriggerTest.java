@@ -104,7 +104,7 @@ public class UpgradeTriggerTest extends AllTriggersTestCase {
                  repository.get(UserVersionInformation.KEY).get(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION));
   }
 
-  public void testBankConfigurationIsNotReanalyzedWhenTheJarVersionIsCurrent() throws Exception {
+  public void testBankConfigurationIsReanalyzedEvenWhenTheJarVersionIsCurrent() throws Exception {
     Glob main = createAccount("Courant", AccountType.MAIN, 1000, null);
     repository.update(main.getKey(), Account.BANK, Bank.GENERIC_BANK_ID);
     GlobList data = edit(snapshot(Application.JAR_VERSION), UserVersionInformation.KEY,
@@ -112,11 +112,11 @@ public class UpgradeTriggerTest extends AllTriggersTestCase {
 
     restore(data);
 
-    // Défaut soupçonné : globsReset s'arrête dès que le jar est le même, avant la comparaison des versions de la
-    // configuration des banques ; ConfigUpgradeTrigger ne la refait que si UserVersionInformation ou
-    // AppVersionInformation changent après le chargement, ce qui n'arrive pas. Monter BANK_CONFIG_VERSION sans
-    // monter JAR_VERSION ne relit donc pas les opérations déjà importées avec les nouvelles règles de libellés.
-    assertEquals(Long.valueOf(Application.BANK_CONFIG_VERSION - 1),
+    // Corrigé (décision de Matthieu, 2026-11-22) : globsReset s'arrêtait dès que le jar était le même, avant la
+    // comparaison des versions de la configuration des banques, et ConfigUpgradeTrigger ne la refait que si les
+    // versions changent après le chargement. Monter BANK_CONFIG_VERSION seul ne relisait pas les opérations déjà
+    // importées avec les nouvelles règles de libellés.
+    assertEquals(Application.BANK_CONFIG_VERSION,
                  repository.get(UserVersionInformation.KEY).get(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION));
   }
 

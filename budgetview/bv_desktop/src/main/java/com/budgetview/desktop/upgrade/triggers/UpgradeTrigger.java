@@ -58,6 +58,8 @@ public class UpgradeTrigger implements ChangeSetListener {
 
     final Long currentJarVersion = userVersion.get(UserVersionInformation.CURRENT_JAR_VERSION);
     if (currentJarVersion.equals(Application.JAR_VERSION)) {
+      // Règles de libellés des banques plus récentes que les données : à relire même sans changement de jar
+      upgradeBankDataIfNeeded(repository, userVersion);
       return;
     }
 
@@ -169,13 +171,17 @@ public class UpgradeTrigger implements ChangeSetListener {
 
     deleteDeprecatedGlobs(repository);
 
+    upgradeBankDataIfNeeded(repository, userVersion);
+
+    repository.update(UserVersionInformation.KEY, UserVersionInformation.CURRENT_JAR_VERSION, Application.JAR_VERSION);
+  }
+
+  private void upgradeBankDataIfNeeded(GlobRepository repository, Glob userVersion) {
     Glob appVersion = repository.get(AppVersionInformation.KEY);
     if (userVersion.get(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION)
         < (appVersion.get(AppVersionInformation.LATEST_BANK_CONFIG_SOFTWARE_VERSION))) {
       directory.get(UpgradeService.class).upgradeBankData(repository, appVersion);
     }
-
-    repository.update(UserVersionInformation.KEY, UserVersionInformation.CURRENT_JAR_VERSION, Application.JAR_VERSION);
   }
 
   private void normalizeNotImportedMirrorTransactions(GlobRepository repository) {
