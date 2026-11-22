@@ -11,6 +11,7 @@ import org.globsframework.metamodel.fields.IntegerField;
 import org.globsframework.metamodel.fields.LinkField;
 import org.globsframework.metamodel.fields.StringField;
 import org.globsframework.model.*;
+import org.globsframework.utils.exceptions.EOFIOFailure;
 import org.globsframework.utils.exceptions.ItemAmbiguity;
 import org.globsframework.utils.exceptions.ItemNotFound;
 import org.globsframework.utils.serialization.SerializedByteArrayOutput;
@@ -72,7 +73,7 @@ public class BankEntity {
   public static class Serializer implements GlobSerializer {
 
     public int getWriteVersion() {
-      return 2;
+      return 3;
     }
 
     public boolean shouldBeSaved(GlobRepository repository, FieldValues fieldValues) {
@@ -111,10 +112,20 @@ public class BankEntity {
       fieldSetter.set(URL, input.readUtf8String());
     }
 
+    /**
+     * Jusqu'à la 6.0.1, l'URL (ajoutée en 2011) était écrite sous la version 2 : un enregistrement « V2 » la
+     * contient s'il a été écrit depuis, et pas s'il est plus ancien.
+     */
     private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
       SerializedInput input = SerializedInputOutputFactory.init(data);
       fieldSetter.set(BANK, input.readInteger());
       fieldSetter.set(LABEL, input.readUtf8String());
+      try {
+        fieldSetter.set(URL, input.readUtf8String());
+      }
+      catch (EOFIOFailure e) {
+        // écrit avant l'ajout de l'URL
+      }
     }
 
     private void deserializeDataV1(FieldSetter fieldSetter, byte[] data, Integer id) {
