@@ -21,7 +21,7 @@ Décidé le 2026-11-18.
    le code qui reste. Les corrections changent le comportement : les mêler à l'audit rendrait ses
    vérifications « à comportement constant » illisibles.
 
-Rien ne presse côté QIF : Matthieu n'utilise pas ce format. La boucle infinie attend donc le lot B.
+Rien ne presse côté QIF : Matthieu n'utilise pas ce format. La boucle infinie attend donc le lot B. Corrigée au lot B (2026-11-22).
 
 ## Portée du sondage : étroite
 
@@ -57,17 +57,44 @@ Tous reproduits le 2026-11-18 sur le code de `master` (JDK 21). Aucun n'est corr
 
 ### Import QIF (`QifParser`)
 
-| Fichier QIF | Résultat |
-|---|---|
-| Ventilation tronquée : ligne `S`, puis fin de fichier | **Boucle infinie.** `SplitedNextTransactionReader.readNext` renvoie `this` sur fin de fichier (`case -1`) |
-| Ventilation avec une ligne `%` ou une ligne vide après `$` | **Le reste du fichier est abandonné sans message** (2 opérations lues sur 4) : le lecteur anonyme créé après `$` n'accepte que `^` ou `S` et renvoie `null` sinon |
-| Dernière opération sans `^` final | Opération créée sans libellé, sans compte, sans type d'import : `completeDefault` n'est pas appelé sur fin de fichier |
-| `S` avant `T` dans une opération | Opération créée sans date bancaire |
-| Montant avec signe en fin (`T12,50-`) | `NumberFormatException` (voir `extractAmount`) |
+**Lot B fait le 2026-11-22** : `QifParserTest` (22 tests, fichiers QIF écrits à la main) ; aucun test unitaire avant.
+Chaque lecture y tourne dans un thread démon limité à 5 s, pour qu'un fichier qui boucle ne bloque jamais la suite.
+Seul `QifImporter` appelle le parseur ; les tests fonctionnels `QifImportTest` (15), `MoneyExportTest` (3, fichiers
+`money_export_*.qif`, seuls à contenir des ventilations) et les 7 classes de `specificbanks` (fichiers de banques)
+couvrent l'import, 61 tests avec `QifParserTest`, verts avant chaque commit. L'aide (`guides/import.html`,
+`faq/general/remplacant_money.html`) ne décrit que l'export QIF de Money, sans détail du format. Le lecteur est tolérant
+par choix de l'auteur : lignes inconnues ignorées (`QifImportTest.testReadUnknownTag`), opération sans date ou sans
+montant sautée sans message (`testPartialInvalidFormat`) ; les corrections gardent cet esprit.
 
-Les ventilations bien formées sont couvertes par les tests fonctionnels (fichiers
-`money_export_*.qif`). À noter, comportement voulu : le montant de l'opération mère est diminué de
-chaque ventilation (il tombe à 0 quand elles la couvrent entièrement).
+| Constat | Suite donnée |
+|---|---|
+| Ventilation tronquée (ligne `S`, puis fin de fichier) : **boucle infinie** | **corrigé** (`741b72fb8`) : la lecture s'arrête, l'opération mère est gardée |
+| Ligne `%` (pourcentage de ventilation, QIF standard) ou ligne vide après `$` : reste du fichier abandonné sans message (2 opérations lues sur 4) | **corrigé** (`4ffacc015`) : lignes sautées |
+| Autre ligne après `$` : mémo `E` écrit après le montant, ou `^` oublié avant l'opération suivante ; même abandon | **corrigé** (`8b3b651e9`), décision de Matthieu (« lire au mieux », plutôt qu'ignorer ou refuser le fichier) : `E` rattaché à la ventilation qu'il suit (si elle n'a pas de mémo), `D` ou `T` vaut un `^` oublié, toute autre ligne ignorée |
+| Dernière opération sans `^` final : créée sans libellé, sans compte, sans type d'import | **corrigé** (`90f4a5a55`) |
+| Après une ventilation, M, N et la date n'étaient pas effacés : l'opération suivante sans M devenait « BOULANGERIE COURSES QUELCONQUES » avec le n° de la précédente ; une opération sans `D` prenait la date au lieu d'être sautée | **corrigé** (`a18c889b9`), décision de Matthieu : même remise à zéro qu'après une opération normale |
+| `S` avant `T` : opération créée sans date bancaire (l'import aurait échoué à la validation) | **corrigé** (`77a235624`), décision de Matthieu : ventilation mal placée ignorée, date gardée |
+| Ventilation sans aucune part (tronquée, parts sans montant) : opération marquée ventilée | **corrigé** (`67c1fddd5`), décision de Matthieu : marquée à sa première part |
+| Part sans montant : fondue dans la suivante, qui perdait sa catégorie | **corrigé** (`cc54e0e24`), décision de Matthieu : part ignorée ; une part sans catégorie ne reprend plus celle d'avant |
+| Catégorie de virement `L[Compte]` (Money y range le solde initial, `L[nom du compte]`) : devient une enveloppe « [Compte] » | **gardé et figé** (`cf26e4a88`), décision de Matthieu : voulu par l'auteur, l'écran des catégories importées la propose et l'utilisateur la crée ou la laisse non créée (`MoneyExportTest.testDefaultQifFile`, `SignpostSequenceTest.testImportMoneyWithAllCategorised`, `testImportMoneyWithOneUncategorized`). L'essai de la règle inverse cassait ces 4 tests |
+| Montant avec signe en fin (`T12,50-`) : `NumberFormatException` | corrigé au lot C (`Amounts`), figé ici |
+
+Comportement voulu, rappel : le montant de l'opération mère est diminué de chaque ventilation (0 quand elles la couvrent).
+
+Suites complètes de `bv_desktop` : 1 133 tests avant le lot (4 min 40, 2 échecs instables dans `SavingsTest`), 1 155
+verts après (2 min 57, lancée seule). Une suite intermédiaire (6 min 34) a eu 2 échecs instables dans
+`SeriesGroupPrintingTest` ; classes vertes relancées seules ([etat-des-tests.md](etat-des-tests.md)).
+
+Apprentissages du lot :
+- **Ne rien lancer à côté d'une suite complète**, même une sonde compilée par `javac` hors Maven : les deux suites
+  ralenties (4 min 40, 6 min 34) ont eu des délais de fenêtre dépassés ; la suite lancée seule a pris 2 min 57.
+- `TypedInputStream` passe en « mode Windows » dès qu'il voit un `\r\n` et change alors chaque `\n` isolé en espace : un
+  fichier de test qui mêle les deux fins de ligne est illisible. Écrire les cas CRLF dans un fichier à part.
+- Sonde du parseur hors Maven, sans bloquer : `QifParser.read` dans un thread démon, `Future.get(5, SECONDS)` (voir
+  « Refaire la sonde ») ; le test qui constatait la boucle durait 5 s, la classe dure 0,1 s une fois corrigée.
+- Revenir sur une ligne déjà entamée (le `^` oublié) : `BufferedReader.mark(1)` avant `read()`, puis `reset()`.
+- Une catégorie QIF `[Compte]` passe par l'écran des catégories importées (`ImportSeriesDialog`) : voir `MoneyExportTest`
+  et `SignpostSequenceTest` avant de toucher `addEnveloppe`.
 
 ### Montants (`Amounts`)
 
@@ -466,8 +493,9 @@ Décisions du 2026-11-21 :
 - [x] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial. Fait le 2026-11-22
   (« Lecteur CSV ») : cinq défauts corrigés (dates sans zéro, guillemets doublés, espace avant un guillemet, montants
   avec devise ou parenthèses, séparateurs entre guillemets), apostrophes gardées.
-- [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
-  silencieux et l'opération finale sans `^`.
+- [x] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
+  silencieux et l'opération finale sans `^`. Fait le 2026-11-22 (« Import QIF ») : huit défauts corrigés (dont cinq
+  trouvés en chemin, autour des ventilations), virement `[Compte]` gardé comme enveloppe.
 - [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).
 - [x] **F3. Migration des données** (`model/upgrade`), et import JSON. Découpé le 2026-11-22 après mesure (voir
   « Migration des données ») ; fait le 2026-11-22. Le code testé par F3a (étapes par version) et F3b (migration

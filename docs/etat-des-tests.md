@@ -135,6 +135,9 @@ Lot F2c (2026-11-22, Apple M5) : suites de 2 min 54 à 3 min 21 sous une charge 
 Le même lot montre l'autre signe : `DashboardDatesTest` a échoué en 0,4 s sur une valeur, et c'était un vrai écart.
 Migrations d'avant la 5.0, partie B (2026-11-22, 3 min 53) : même cas dans `SeriesGroupAnalysisTest` (les 2 tests,
 « No window was shown » dans `setUp`, 30 s chacun), classe verte relancée seule.
+Lot B des tests unitaires (2026-11-22) : même cas dans `SavingsTest` (`testSimpleCase`, `testExternalToSavingsWithDate`,
+suite de 4 min 40, pendant que des sondes compilées à la main tournaient à côté) puis dans `SeriesGroupPrintingTest` (les
+2 tests, suite de 6 min 34), classes vertes relancées seules. La suite finale, lancée sans rien à côté : 2 min 57, verte.
 
 ## Questions ouvertes (arbitrage métier)
 
