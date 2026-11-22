@@ -14,7 +14,10 @@
     <jacoco.args></jacoco.args>
     <!-- Nombre de JVM de test lancées en même temps (-Dtest.forks=… pour changer). Mesures du 2026-11-21 (Mac M,
          4 cœurs de performance) : 1 → 9 à 11 min ; 3 → 5 min, verte ; 4 → 6 min et 3 échecs d'uispec4j sous la
-         charge (fenêtre attendue plus de 30 s, course « No such child »). -->
+         charge (fenêtre attendue plus de 30 s, course « No such child »).
+         Mesures du 2026-11-22 (Apple M5, 4 cœurs de performance + 6 d'efficacité, 16 Go, sur secteur), deux
+         passages par réglage : 3 → 179 et 205 s, vertes ; 4 → 164 s verte, puis 179 s et un échec par délai dépassé ;
+         6 → 160 s et 6 échecs ; 8 → 202 s et 13 échecs. Au-delà de 3, le gain reste dans l'écart d'un passage à l'autre. -->
     <test.forks>3</test.forks>
   </properties>
   

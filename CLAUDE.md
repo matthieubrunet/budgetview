@@ -195,7 +195,7 @@ l'application officielle, y compris celui désigné par son `redirect.txt`, qui 
 ## Tests de bv_desktop
 
 ```sh
-caffeinate -i mvn test -pl budgetview/bv_desktop       # ~5 min, 1 029 tests, 162 classes, 3 JVM (2026-11-21)
+caffeinate -i mvn test -pl budgetview/bv_desktop       # ~3 min, 1 094 tests, 168 classes, 3 JVM (Apple M5, 2026-11-22)
 mvn test -pl budgetview/bv_desktop -Dtest=LoginTest    # une classe (liste séparée par des virgules)
 mvn test -pl budgetview/bv_desktop -Dtest='ImportTest#testA+testB'   # des méthodes ; lance aussi une classe exclue du pom
 mvn -Pcoverage test -pl budgetview/bv_desktop && docs/audit/coverage.sh   # couverture JaCoCo → target/coverage/
@@ -211,7 +211,7 @@ Réglages du `pom.xml` (surefire) et leurs raisons :
   fenêtres et threads (700+) : en JVM partagée, l'`OutOfMemoryError` arrivait vers la 80e classe
   et la JVM mourait (« forked VM terminated without saying goodbye »), emportant la suite.
 - `forkCount=${test.forks}`, 3 par défaut : trois de ces JVM en même temps (audit 5c, mesures dans le `pom`).
-  À 4, la machine sature et uispec4j échoue par délai dépassé. `-Dtest.forks=1` pour revenir en série.
+  Plus de JVM ne va pas plus vite et uispec4j échoue par délai dépassé (remesuré sur M5 le 2026-11-22). `-Dtest.forks=1` pour revenir en série.
 - `workingDirectory` = `target/forks/<n>` : chaque JVM a son `tmp/`, qu'elle vide au démarrage
   (`FunctionalTestCase`). Sans cela, des JVM parallèles s'effaceraient leurs fichiers.
 - **`caffeinate -i`** devant `mvn test` : sur batterie, le Mac se met en veille quand personne ne touche le
