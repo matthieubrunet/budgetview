@@ -37,6 +37,7 @@ public abstract class AllTriggersTestCase extends TestCase {
   protected static final int TODAY_DAY = 15;
 
   protected GlobRepository repository;
+  protected DefaultDirectory directory;
 
   protected void setUp() throws Exception {
     super.setUp();
@@ -44,7 +45,7 @@ public abstract class AllTriggersTestCase extends TestCase {
     repository = GlobRepositoryBuilder.init(new DefaultGlobIdGenerator())
       .add(DesktopModel.get().getConstants())
       .get();
-    DefaultDirectory directory = new DefaultDirectory();
+    directory = new DefaultDirectory();
     directory.add(TimeService.class, new TimeService());
     directory.add(DescriptionService.class, new PicsouDescriptionService());
     PicsouInit.initTriggers(null, directory, repository);
@@ -79,6 +80,7 @@ public abstract class AllTriggersTestCase extends TestCase {
 
   protected void tearDown() throws Exception {
     repository = null;
+    directory = null;
     super.tearDown();
   }
 
