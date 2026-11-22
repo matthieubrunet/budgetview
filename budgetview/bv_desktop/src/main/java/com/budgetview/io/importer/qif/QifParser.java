@@ -118,11 +118,7 @@ public class QifParser {
                 result.add(transaction);
               }
               reader.readLine();
-              seriesId = null;
-              date = null;
-              mValue = null;
-              pValue = null;
-              nValue = null;
+              endTransaction();
               return this;
             case '\n':
               break;
@@ -202,6 +198,7 @@ public class QifParser {
                             return null;
                           case '^':
                             reader.readLine();
+                            endTransaction();
                             return normal;
                           case 'S':
                             return SplitedNextTransactionReader.this;
@@ -219,8 +216,7 @@ public class QifParser {
                           case 'D':
                           case 'T': // ^ oublié : la ligne commence l'opération suivante
                             reader.reset();
-                            seriesId = null;
-                            date = null;
+                            endTransaction();
                             return normal;
                           case '\n':
                           case '\r':
@@ -236,9 +232,8 @@ public class QifParser {
                   }
                 };
               case '^':
-                seriesId = null;
-                date = null;
                 reader.readLine();
+                endTransaction();
                 return normal;
               case '\n':
                 break;
@@ -257,6 +252,15 @@ public class QifParser {
         values.set(ImportedTransaction.SPLIT_SOURCE, parentId);
       }
     }
+  }
+
+  /** Fin d'une opération, ventilée ou non : rien de ses valeurs ne doit passer à la suivante. */
+  private void endTransaction() {
+    seriesId = null;
+    date = null;
+    mValue = null;
+    pValue = null;
+    nValue = null;
   }
 
   private void addEnveloppe(String line) {
