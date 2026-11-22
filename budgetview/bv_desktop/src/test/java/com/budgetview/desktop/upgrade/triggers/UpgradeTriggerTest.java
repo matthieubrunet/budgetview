@@ -204,9 +204,10 @@ public class UpgradeTriggerTest extends AllTriggersTestCase {
     // et une clôture ultérieure en recrée une (comme après la réouverture d'un compte).
     assertNotNull(get(main).get(Account.CLOSED_TRANSACTION));
     assertNull(repository.findLinkTarget(get(main), Account.CLOSED_TRANSACTION));
-    // Défaut soupçonné : un compte sans aucune opération reçoit une ouverture à 0, son solde de 5 000 est perdu
-    checkOperations(get(savings), "202401/1 open account 0.0 → 0.0");
-    assertEquals(0.0, get(savings).get(Account.POSITION_WITH_PENDING), 0.001);
+    // Compte sans aucune opération : l'ouverture prend son solde enregistré. Corrigé (décision de Matthieu,
+    // 2026-11-22) : elle était à 0, et le solde de 5 000 était perdu
+    checkOperations(get(savings), "202401/1 open account 5000.0 → 5000.0");
+    assertEquals(5000.0, get(savings).get(Account.POSITION_WITH_PENDING), 0.001);
   }
 
   public void testBefore97TheBankIsTakenFromTheBankEntity() throws Exception {

@@ -292,7 +292,8 @@ public class UpgradeTrigger implements ChangeSetListener {
         if (openDate != null) {
           open = Month.toFullDate(openDate);
         }
-        double openAmount = 0;
+        // Sans opération, le solde enregistré du compte (saisi à sa création) devient le solde d'ouverture
+        double openAmount = account.get(Account.POSITION_WITH_PENDING, 0.);
         if (transactions.length != 0) {
           Glob firstTransaction = transactions[0];
           open = Math.min(open, Month.toFullDate(firstTransaction.get(Transaction.POSITION_MONTH),
