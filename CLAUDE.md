@@ -211,7 +211,7 @@ l'application officielle, y compris celui désigné par son `redirect.txt`, qui 
 ## Tests de bv_desktop
 
 ```sh
-caffeinate -i mvn test -pl budgetview/bv_desktop       # ~4 min, 1 118 tests, 169 classes, 3 JVM (Apple M5, 2026-11-22)
+caffeinate -i mvn test -pl budgetview/bv_desktop       # ~3-4 min, 1 182 tests, 3 JVM (Apple M5, 2026-11-22)
 mvn test -pl budgetview/bv_desktop -Dtest=LoginTest    # une classe (liste séparée par des virgules)
 mvn test -pl budgetview/bv_desktop -Dtest='ImportTest#testA+testB'   # des méthodes ; lance aussi une classe exclue du pom
 mvn -Pcoverage test -pl budgetview/bv_desktop && docs/audit/coverage.sh   # couverture JaCoCo → target/coverage/
@@ -255,7 +255,9 @@ Adaptations des tests faites pour la 6.00 :
   son `setUp`, voir `PreferencesTest`) : la déconnexion recrée la session (`MainWindow.initServerAccess`),
   ce qui vide une base en mémoire.
 - Ne jamais lancer deux `mvn test` en même temps : ils écrivent dans le même `target/`. Pendant une suite
-  complète, lire ou éditer les sources reste possible (les classes sont déjà compilées).
+  complète, lire ou éditer les sources reste possible (les classes sont déjà compilées). Rien d'autre ne doit
+  tourner à côté, même une sonde `javac`/`java` : sous la charge, des tests d'IHM échouent par délai de fenêtre
+  dépassé (« No window was shown », 30 s), et la suite passe de ~3 à 6 min (relevé aux lots B et E, 2026-11-22).
 - Contrôle des données en échec : `OperationChecker.checkDataIsOk` affiche le détail des erreurs trouvées.
 - Écran de connexion : `logout()` vide les champs, **et le message affiché avec eux**. Un message d'erreur se pose
   donc après `logout()`, jamais avant (corrigé deux fois dans `MainWindow` le 2026-11-22).
