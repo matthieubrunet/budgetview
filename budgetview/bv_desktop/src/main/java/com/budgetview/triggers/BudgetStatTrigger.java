@@ -502,9 +502,8 @@ public class BudgetStatTrigger implements ChangeSetListener {
           this.min = value;
           this.total = total;
         }
-        if (closed) {
-          end = value;
-        }
+        // Solde de fin fixe des la premiere operation : sinon un mois qui n'a que l'ouverture finissait a 0
+        end = value;
       }
 
       void reset() {

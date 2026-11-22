@@ -94,7 +94,7 @@ public class DashboardDatesTest extends RestartTestCase {
     dashboard.checkContent("| 0     | Days since your last import                                      |\n" +
                            "| OK    | All your transactions are categorized                            |\n" +
                            "| sunny | No overdraw forecast for your accounts until the end of February |\n" +
-                           "| 0     | Available on your main accounts until the end of February        |\n" +
+                           "| +1000 | Available on your main accounts until the end of February        |\n" +
                            "| +1000 | Total amount for your main accounts on 2015/01/01                |");
 
     transactionCreation.show()

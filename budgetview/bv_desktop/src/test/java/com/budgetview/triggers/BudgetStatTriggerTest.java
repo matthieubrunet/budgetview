@@ -168,17 +168,16 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     categorize(createTransaction(account, 202404, 10, -100, "CARREFOUR"), courses);
     createTransaction(account, 202404, 12, 50, "OP3");
 
-    // DÉFAUT soupçonné : janvier n'a que l'opération d'ouverture. La première opération d'un compte ne fixe pas le solde de
-    // fin (constructeur de MinAccountPosition) : fin à 0 au lieu de 1 000, pour le compte comme pour le total, jusqu'au
-    // mois de l'opération suivante (début et fin de février à 0, début de mars à 0).
-    checkAccountStat(account, 202401, "begin 0.0, min 1000.0, futureMin NaN, end 0.0, count 1, totalAtMin 1000.0");
-    checkSummary(202401, "begin 0.0, min 1000.0, futureMin null, end 0.0, count 1, totalAtMin 1000.0, minAccount Courant");
-    // DÉFAUT soupçonné : mois sans aucune opération sur les comptes courants : minimum du total inconnu (NaN), que la frise
-    // affiche tel quel
-    checkAccountStat(account, 202402, "begin 0.0, min NaN, futureMin NaN, end 0.0, count 1, totalAtMin NaN");
-    checkSummary(202402, "begin 0.0, min NaN, futureMin null, end 0.0, count 1, totalAtMin NaN, minAccount Courant");
-    checkAccountStat(account, 202403, "begin 0.0, min 900.0, futureMin NaN, end 900.0, count 1, totalAtMin 900.0");
-    checkSummary(202403, "begin 0.0, min 900.0, futureMin null, end 900.0, count 1, totalAtMin 900.0, minAccount Courant");
+    // Janvier n'a que l'opération d'ouverture : fin à 1 000 (jusqu'au 2026-11-22, la première opération d'un compte ne
+    // fixait pas le solde de fin : 0 pour le compte comme pour le total, jusqu'au mois de l'opération suivante)
+    checkAccountStat(account, 202401, "begin 0.0, min 1000.0, futureMin NaN, end 1000.0, count 1, totalAtMin 1000.0");
+    checkSummary(202401, "begin 0.0, min 1000.0, futureMin null, end 1000.0, count 1, totalAtMin 1000.0, minAccount Courant");
+    // DÉFAUT figé, gardé (décision de Matthieu) : mois sans aucune opération sur les comptes courants, minimum du total
+    // inconnu (NaN), que la frise affiche tel quel
+    checkAccountStat(account, 202402, "begin 1000.0, min NaN, futureMin NaN, end 1000.0, count 1, totalAtMin NaN");
+    checkSummary(202402, "begin 1000.0, min NaN, futureMin null, end 1000.0, count 1, totalAtMin NaN, minAccount Courant");
+    checkAccountStat(account, 202403, "begin 1000.0, min 900.0, futureMin NaN, end 900.0, count 1, totalAtMin 900.0");
+    checkSummary(202403, "begin 1000.0, min 900.0, futureMin null, end 900.0, count 1, totalAtMin 900.0, minAccount Courant");
 
     // Avril : minimum passé (500, après le 5) et à venir (350, après les 200 de courses prévus le 15). Le total retient le
     // plus bas des deux.
@@ -192,11 +191,11 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
   public void testAccountWithTheOpeningOperationOnly() throws Exception {
     Glob account = createAccount("Courant", AccountType.MAIN, 1000., null);
 
-    checkAccountStat(account, 202401, "begin 0.0, min 1000.0, futureMin NaN, end 0.0, count 1, totalAtMin 1000.0");
-    checkSummary(202401, "begin 0.0, min 1000.0, futureMin null, end 0.0, count 1, totalAtMin 1000.0, minAccount Courant");
-    // Mois suivant la dernière opération : solde de fin recopié (0, voir testAccountStatsOfOneAccount)
-    checkAccountStat(account, 202402, "begin 0.0, min 0.0, futureMin 0.0, end 0.0, count 1, totalAtMin 1000.0");
-    checkSummary(202402, "begin 0.0, min 0.0, futureMin 0.0, end 0.0, count 1, totalAtMin 0.0");
+    checkAccountStat(account, 202401, "begin 0.0, min 1000.0, futureMin NaN, end 1000.0, count 1, totalAtMin 1000.0");
+    checkSummary(202401, "begin 0.0, min 1000.0, futureMin null, end 1000.0, count 1, totalAtMin 1000.0, minAccount Courant");
+    // Mois suivant la dernière opération : solde de fin recopié
+    checkAccountStat(account, 202402, "begin 1000.0, min 1000.0, futureMin 1000.0, end 1000.0, count 1, totalAtMin 1000.0");
+    checkSummary(202402, "begin 1000.0, min 1000.0, futureMin 1000.0, end 1000.0, count 1, totalAtMin 1000.0");
     // DÉFAUT soupçonné : la recopie ne remplit qu'un mois (BudgetStatTrigger.computeStat, « last = current » remet last à
     // null après une recopie). Au-delà, plus de solde : la frise prend 0 et la ligne « Comptes courants » des analyses est vide.
     checkAccountStat(account, 202403, "none");
@@ -219,12 +218,11 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     // Mars sans opération : minimum inconnu, et compte au minimum resté celui de février (voir testAccountStatsOfOneAccount)
     checkSummary(202403, "begin 1200.0, min NaN, futureMin null, end 1200.0, count 2, totalAtMin NaN, minAccount Ancien");
     checkSummary(202404, "begin 1200.0, min 100.0, futureMin null, end 1700.0, count 2, totalAtMin 300.0, minAccount Courant 1");
-    // Début d'avril à 0 au lieu de 1 000 et 200 : seule l'ouverture précédait (voir testAccountStatsOfOneAccount)
-    checkAccountStat(first, 202404, "begin 0.0, min 100.0, futureMin NaN, end 1600.0, count 2, totalAtMin 300.0");
-    checkAccountStat(second, 202404, "begin 0.0, min 100.0, futureMin NaN, end 100.0, count 2, totalAtMin 200.0");
+    checkAccountStat(first, 202404, "begin 1000.0, min 100.0, futureMin NaN, end 1600.0, count 2, totalAtMin 300.0");
+    checkAccountStat(second, 202404, "begin 200.0, min 100.0, futureMin NaN, end 100.0, count 2, totalAtMin 200.0");
 
     // Compte clos en février : compté jusqu'à son mois de clôture, recopié le mois suivant (avec l'ancien nombre de comptes)
-    checkAccountStat(old, 202402, "begin 0.0, min 0.0, futureMin NaN, end 0.0, count 3, totalAtMin 1200.0");
+    checkAccountStat(old, 202402, "begin 300.0, min 0.0, futureMin NaN, end 0.0, count 3, totalAtMin 1200.0");
     checkAccountStat(old, 202403, "begin 0.0, min 0.0, futureMin 0.0, end 0.0, count 3, totalAtMin 1200.0");
     checkAccountStat(old, 202404, "none");
 
@@ -233,9 +231,9 @@ public class BudgetStatTriggerTest extends AllTriggersTestCase {
     checkSummary(202406, "none");
 
     // L'épargne a son propre total
-    checkAccountStat(livret, 202404, "begin 0.0, min 4950.0, futureMin NaN, end 4950.0, count 1, totalAtMin 4950.0");
+    checkAccountStat(livret, 202404, "begin 5000.0, min 4950.0, futureMin NaN, end 4950.0, count 1, totalAtMin 4950.0");
     checkStat(Account.SAVINGS_SUMMARY_ACCOUNT_ID, 202404,
-              "begin 0.0, min 4950.0, futureMin null, end 4950.0, count 1, totalAtMin 4950.0, minAccount Livret");
+              "begin 5000.0, min 4950.0, futureMin null, end 4950.0, count 1, totalAtMin 4950.0, minAccount Livret");
   }
 
   private Glob createSeries(BudgetArea area, String name, double amount) {
