@@ -76,7 +76,12 @@ Numéros d'origine gardés ; découpage et contenu ajustés au lot G0 (mesure et
   `SeriesCheck` 19/36). `UserPreferences` retiré : simplifiée depuis le lot A, 4/8 branches. `globs` retiré : sa propre
   suite le couvre, à mesurer à part si besoin.
 
-**Ordre proposé** : G5, G3a, G3b, G1, G4a, G4b, G6a, G6b, puis G2, G8 et G7 selon les réponses de Matthieu.
+**Réponses de Matthieu (2026-11-22)** : comptes courants et épargne, **pas de carte à débit différé** tenue à part ;
+montants prévus **surtout fixés** à la main ; CSV plus utilisé ; ni export ni vérification des données.
+**Ordre retenu** : G5, G3a, G1, G4a, G4b, G6a, G6b, puis G3b (mode automatique, peu utilisé). **G2, G7 et G8 ne sont
+pas traités** dans ce chantier : aucun usage, ils restent couverts par les tests fonctionnels.
+
+**Ordre proposé au lot G0** (avant les réponses) : G5, G3a, G3b, G1, G4a, G4b, G6a, G6b, puis G2, G8 et G7.
 - **G5 d'abord** : chaque import OFX passe par là (174 imports, 14 306 opérations), sans aucun test unitaire. Une
   opération rangée dans la mauvaise enveloppe fausse en silence le réel du budget, et Matthieu ne le voit qu'en
   relisant ses opérations.
