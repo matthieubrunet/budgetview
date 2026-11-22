@@ -488,17 +488,18 @@ public class SeriesEditionTest extends LoggedInFunctionalTestCase {
         {"2007", "December", 0.00, 30.00, true},
       });
 
+    // Février, rendu à l'enveloppe, prend le montant du mois actif précédent (lot G3a ; il était à 0)
     edition.setEndDate(200802)
       .checkChart(new Object[][]{
         {"2007", "October", 0.00, 30.00, true},
         {"2007", "December", 0.00, 30.00, true},
-        {"2008", "February", 0.00, 0.00, true},
+        {"2008", "February", 0.00, 30.00, true},
       });
 
     edition.setStartDate(200712)
       .checkChart(new Object[][]{
         {"2007", "December", 0.00, 30.00, true},
-        {"2008", "February", 0.00, 0.00, true},
+        {"2008", "February", 0.00, 30.00, true},
       });
     edition.selectAllMonths().setAmount("30")
       .toggleMonth("Dec", "Feb").toggleMonth("Dec", "Feb")

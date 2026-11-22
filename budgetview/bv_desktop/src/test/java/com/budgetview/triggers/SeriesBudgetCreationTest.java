@@ -156,16 +156,17 @@ public class SeriesBudgetCreationTest extends AllTriggersTestCase {
     editInDialog(courses, (local, series) -> local.update(series.getKey(), Series.LAST_MONTH, 202404));
     checkBudgets(courses, "202401-202403 -300.0", "202404 -300.0 réel -100.0");
 
-    // DÉFAUT SOUPÇONNÉ : les mois rendus à l'enveloppe sont prévus à 0, et non au montant des mois voisins comme au
-    // passage du mois suivant. Le dialogue les montre à 0 ; la case « propager » les remplit
-    // (SeriesEditionTest.testDateAndBudgetSeries, SeriesGroupTest, BudgetViewTest).
+    // Les mois rendus à l'enveloppe prennent le montant du mois actif précédent, comme au passage du mois suivant
+    // (ils étaient à 0 jusqu'au lot G3a, décision de Matthieu). Celui de juin, supprimé avec son budget, est perdu.
     editInDialog(courses, (local, series) -> local.update(series.getKey(), Series.LAST_MONTH, null));
-    checkBudgets(courses, "202401-202403 -300.0", "202404 -300.0 réel -100.0", "202405-202504 0.0");
+    checkBudgets(courses, "202401-202403 -300.0", "202404 -300.0 réel -100.0", "202405-202504 -300.0");
 
-    // Idem pour la date de début (le dialogue n'en propose pas après le premier mois d'opérations)
+    // Date de début avancée : montant du premier mois actif qui suit (le dialogue ne propose pas de date de début
+    // après le premier mois d'opérations)
     editInDialog(courses, (local, series) -> local.update(series.getKey(), Series.FIRST_MONTH, 202403));
+    setAmount(courses, 202403, -250.);
     editInDialog(courses, (local, series) -> local.update(series.getKey(), Series.FIRST_MONTH, null));
-    checkBudgets(courses, "202401-202402 0.0", "202403 -300.0", "202404 -300.0 réel -100.0", "202405-202504 0.0");
+    checkBudgets(courses, "202401-202403 -250.0", "202404 -300.0 réel -100.0", "202405-202504 -300.0");
   }
 
   public void testEndDateChangedAndRestoredInTheSameEditionKeepsTheAmounts() throws Exception {

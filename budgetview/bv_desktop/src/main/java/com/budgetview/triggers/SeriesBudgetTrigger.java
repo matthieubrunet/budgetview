@@ -7,7 +7,9 @@ import org.globsframework.utils.collections.Pair;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import static org.globsframework.model.FieldValue.value;
 
@@ -72,6 +74,8 @@ public class SeriesBudgetTrigger extends AbstractChangeSetListener {
                      Math.min(lastMonth, monthIds[monthIds.length - 1]);
     toIndex = Arrays.binarySearch(monthIds, toDate);
     Glob currentMonth = repository.get(CurrentMonth.KEY);
+    boolean irregular = ProfileType.IRREGULAR.getId().equals(series.get(Series.PROFILE_TYPE));
+    Set<Integer> monthsToFill = new HashSet<Integer>();
     if (fromIndex >= 0 && toIndex >= 0) {
       for (int i = fromIndex; i <= toIndex; i++) {
         int monthId = monthIds[i];
@@ -97,6 +101,9 @@ public class SeriesBudgetTrigger extends AbstractChangeSetListener {
           else {
             repository.create(SeriesBudget.TYPE, values);
           }
+          if (active && !irregular) {
+            monthsToFill.add(monthId);
+          }
         }
         else {
           if (!active) {
@@ -114,9 +121,45 @@ public class SeriesBudgetTrigger extends AbstractChangeSetListener {
     for (Glob seriesBudget : monthWithBudget.values()) {
       repository.delete(seriesBudget);
     }
+    copyNearestActiveAmount(seriesId, monthsToFill, repository);
 
     if (series.isTrue(Series.IS_AUTOMATIC)) {
       AutomaticSeriesBudgetTrigger.updateSeriesBudget(series.getKey(), repository);
+    }
+  }
+
+  /**
+   * Mois rendus à une enveloppe existante (période prolongée) : montant du mois actif précédent, ou à défaut du premier
+   * mois actif suivant, comme pour un mois ajouté (MonthsToSeriesBudgetTrigger). Sans autre mois actif (enveloppe
+   * nouvelle), le montant initial reste.
+   */
+  private void copyNearestActiveAmount(Integer seriesId, Set<Integer> months, GlobRepository repository) {
+    if (months.isEmpty()) {
+      return;
+    }
+    GlobList budgets =
+      repository.findByIndex(SeriesBudget.SERIES_INDEX, SeriesBudget.SERIES, seriesId).getGlobs().sort(SeriesBudget.MONTH);
+    Glob firstReference = null;
+    for (Glob budget : budgets) {
+      if (budget.isTrue(SeriesBudget.ACTIVE) && !months.contains(budget.get(SeriesBudget.MONTH))) {
+        firstReference = budget;
+        break;
+      }
+    }
+    if (firstReference == null) {
+      return;
+    }
+    Double previous = firstReference.get(SeriesBudget.PLANNED_AMOUNT);
+    for (Glob budget : budgets) {
+      if (!budget.isTrue(SeriesBudget.ACTIVE)) {
+        continue;
+      }
+      if (months.contains(budget.get(SeriesBudget.MONTH))) {
+        repository.update(budget.getKey(), SeriesBudget.PLANNED_AMOUNT, previous);
+      }
+      else {
+        previous = budget.get(SeriesBudget.PLANNED_AMOUNT);
+      }
     }
   }
 
