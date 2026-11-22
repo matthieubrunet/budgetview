@@ -46,7 +46,7 @@ Numéros d'origine gardés ; découpage et contenu ajustés au lot G0 (mesure et
   `DeferredOperationTrigger`. **Reporté** : aucune carte à débit différé dans les données de Matthieu (à confirmer),
   et F2a, F2b et F2c en ont déjà essayé le cas courant (report au jour de débit, budget du mois de débit).
 - [ ] **G3. Budgets des enveloppes**, en deux lots :
-  - [ ] **G3a. Création des budgets mensuels** : `SeriesBudgetTrigger`, `MonthsToSeriesBudgetTrigger`,
+  - [x] **G3a. Création des budgets mensuels** (fait le 2026-11-22, « Lot G3a » ci-dessous) : `SeriesBudgetTrigger`, `MonthsToSeriesBudgetTrigger`,
     `UpdateActiveBudgetTrigger`, `IrregularSeriesBudgetCreationTrigger` (ne sert qu'à l'enveloppe « À catégoriser »),
     et `CurrentMonthTrigger` en passant (il fixe `LAST_TRANSACTION_MONTH`, le mois qui sépare réel et prévu partout).
   - [ ] **G3b. Montant automatique** : `AutomaticSeriesBudgetTrigger`, `PastTransactionUpdateSeriesBudgetTrigger`
@@ -247,3 +247,52 @@ Apprentissages du lot :
   banque se lit dans `banks/**/*.xml` (`<bank … id=…>`).
 - Le choix d'enveloppe se teste sur le dépôt d'`AllTriggersTestCase`, qui crée les opérations prévues : elles comptent
   (cas du libellé vide).
+
+## Lot G3a : création des budgets mensuels
+
+**Fait le 2026-11-22** : `SeriesBudgetCreationTest` (17 tests, base `AllTriggersTestCase`). Les enveloppes y sont créées
+et modifiées comme par `SeriesEditionDialog` : dépôt local avec ses triggers, montant initial vide, montant tapé
+propagé aux mois actifs, montants restés vides mis à 0 au bouton OK (`SeriesAmountEditionPanel.completeBeforeCommit`).
+Couvert : création (période, sans montant, début au-delà des mois existants, tous les deux mois), mois décochés et
+recochés, catégorisation dans un mois désactivé, période raccourcie puis prolongée, passage au mois suivant, préférence
+du nombre de mois futurs, mois antérieurs d'un import, « À catégoriser », dernier mois d'opérations.
+
+Ce qu'il faut savoir pour lire les tests :
+- **Qui crée les budgets** : `SeriesBudgetTrigger` n'est **pas** un trigger du dépôt principal. Il tourne dans le dépôt
+  local du dialogue d'enveloppe (et de l'import, et de `DeferredAccountTrigger`) : création, période, mois cochés.
+  `MonthsToSeriesBudgetTrigger` crée, dans le dépôt principal, les budgets des mois ajoutés (mois suivant, préférence,
+  import de relevés plus anciens) au montant du dernier mois actif, à défaut du premier mois actif suivant.
+- **Mois désactivé** : le budget reste, inactif, avec son montant. Un mois passé qui a des opérations reste actif même
+  décoché. Catégoriser dans un mois désactivé l'active à 0 (`UpdateActiveBudgetTrigger`) ; le décalage d'opération
+  vers un tel mois est refusé (`ShiftTransactionAction`).
+- **Dernier mois d'opérations** (`CurrentMonth.LAST_TRANSACTION_MONTH`, `CurrentMonthTrigger`) : date bancaire de la
+  dernière opération non prévue jusqu'à aujourd'hui, sans opération d'ouverture ou de clôture ni opération à rapprocher.
+  Enregistré avec les données, recalculé seulement quand une opération change.
+
+| Constat | Suite donnée |
+|---|---|
+| Enveloppe prolongée (date de fin retirée ou repoussée, date de début avancée) : les mois rendus étaient prévus à 0 €, alors qu'un mois apparu au passage du mois suivant reprend le dernier montant | **corrigé** (`3ed1f9f52`), décision de Matthieu : montant du mois actif précédent, à défaut du suivant. `SeriesEditionTest.testDateAndBudgetSeries` figeait un février à 0 entre deux mois à 30 |
+| Mois décoché (à la création, ou par un changement de répétition) puis recoché : prévu à 0 €, le montant tapé ne lui étant pas allé | **corrigé** (`714359175`), décision de Matthieu : même règle, pour un mois recoché sans montant. `BalanceTest.testBalanceWithMissingOperationInFuture` figeait le défaut (« Courses » affichée en janvier et en mai sans que le solde bouge) : soldes recalculés, -500 au lieu de -200 en juin 2009 |
+| Opération datée après aujourd'hui (prélèvement connu à l'avance) : une fois la date passée, le dernier mois d'opérations n'avance qu'à la prochaine opération importée ou saisie, pas au démarrage | **figé**, décision de Matthieu (`testNextMonthDoesNotRecomputeTheLastTransactionMonth`) |
+| Moins de mois futurs dans les préférences : les budgets des mois retirés sont supprimés ; rendus, ils reprennent le dernier montant, pas celui qu'ils avaient | voulu (`SeriesBudgetTest.testAddMonthWithDifferentValueInSerireBudget`) |
+| « À catégoriser » : budgets sans montant ; `IrregularSeriesBudgetCreationTrigger` n'agit que si la série est recréée sur des mois existants (`MonthsToSeriesBudgetTrigger`, enregistré avant lui, a déjà créé les budgets d'un nouvel utilisateur) | sans effet |
+| Enveloppe « extra » (profil irrégulier) : chaque mois ajouté reçoit un budget actif sans montant | sans effet |
+
+L'aide de `bv_website` (`guides/budget.html`) ne parle que du réglage des montants et de la périodicité, pas des
+changements de période. Le dialogue montre les mois ajoutés et la case « propager » les remplit (`SeriesGroupTest`,
+`BudgetViewTest`) : ces tests restent verts après les corrections.
+
+Suites complètes de `bv_desktop` : 1 230 tests verts avant le lot (3 min 12) ; 1 247 verts après les corrections (2 min 50), sans échec instable.
+
+Apprentissages du lot :
+- **Pour tester `SeriesBudgetTrigger`, monter le dépôt local du dialogue** : `LocalGlobRepositoryBuilder` avec les types
+  copiés par `SeriesEditionDialog`, `SeriesEditionDialog.addSeriesCreationTriggers(local, ProfileTypeSeriesTrigger.NULL,
+  repository)`, `SeriesEditionDialog.loadSeries(local, repository)`, puis la mise à 0 des montants vides et
+  `commitChanges(false)`. Une mise à jour directe de la série dans le dépôt principal ne recrée aucun budget.
+- Une enveloppe créée dans le dialogue a un montant initial vide : ses montants viennent du montant tapé et propagé.
+  Les 0 des mois rendus ou recochés venaient de la mise à 0 au bouton OK. `createEnvelope` d'`AllTriggersTestCase`
+  (montant initial) donne les mêmes budgets à la création.
+- Dans `AllTriggersTestCase`, la création des préférences (12 mois futurs, `MonthTrigger`) porte les mois jusqu'à avril
+  2025 (commentaire corrigé).
+- Un mois recoché qui garde un montant non nul le conserve ; seul un montant vide ou nul est remplacé. Un 0 tapé exprès
+  puis décoché et recoché est donc remplacé par le montant voisin.

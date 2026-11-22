@@ -30,7 +30,8 @@ import static org.globsframework.model.FieldValue.value;
  * Dépôt monté comme celui de l'application : constantes, tous les triggers de {@link PicsouInit#initTriggers},
  * données d'un nouvel utilisateur. Contrairement à {@link PicsouTriggerTestCase}, qui n'en enregistre qu'une partie,
  * les triggers s'y enchaînent comme dans l'appli (ouverture et clôture des comptes, cartes à débit différé…).
- * Aujourd'hui : 2024/04/15, mois de janvier à juin 2024.
+ * Aujourd'hui : 2024/04/15. Mois de janvier 2024 à avril 2025 : la création des préférences (12 mois futurs, MonthTrigger)
+ * ajoute les mois qui suivent juin 2024.
  */
 public abstract class AllTriggersTestCase extends TestCase {
   protected static final int TODAY_MONTH = 202404;
