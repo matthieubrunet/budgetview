@@ -1,7 +1,8 @@
 # Tests unitaires : sondage et chantier à ouvrir
 
 **État : chantier ouvert le 2026-11-21**, le chantier de simplification ([audit-code.md](audit-code.md)) étant
-terminé. Ce document consigne le sondage du 2026-11-18, la mesure du lot A et l'avancement des lots (« Chantier proposé »).
+terminé ; **terminé le 2026-11-22** (bilan en tête de « Chantier proposé »). Ce document consigne le sondage du
+2026-11-18, la mesure du lot A et l'avancement des lots (« Chantier proposé »).
 
 ## Quand le faire : après l'audit, sauf exception ciblée
 
@@ -361,7 +362,46 @@ Apprentissages du lot :
 
 ### Dates (`Month`)
 
-Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
+**Lot E fait le 2026-11-22** : `MonthTest` passe de 12 à 35 tests, `ClosedMonthRangeTest` de 1 à 5. Aucun défaut
+en usage, rien n'est corrigé : chaque cas suspect a été suivi jusqu'à ses appelants, qui ne l'atteignent pas.
+
+Sans défaut : `offset` dans les deux sens, à cheval sur l'année et sur plusieurs siècles ; `next` et `previous` sur
+11 et 12 mois ; dernier jour du mois (février 1900, 2000, 2023, 2024, 2100 ; mois 0 et 13 sur l'année voisine) ; jour
+d'une échéance ramené dans le mois par `getDay(jour, mois)` (enveloppe le 31 : le 30 en avril, le 29 en février 2024,
+le 28 en février 2023 ; c'est aussi lui qui place le jour de débit d'une carte), jour absent ou nul donnant le dernier ;
+`addDays` à travers février et l'année ; distances en mois (288 de 2000 à 2024) et en jours (365, 366, 29 février) ;
+plages, `yearRange`, `createMonths` (bornes inversées acceptées), conversions date ↔ mois et jour, formats `toString`
+et `toCompactString`, libellés en anglais et en français (minuscules en français quand la casse de la langue est
+demandée). `ClosedMonthRange` : liste et itération à cheval sur l'année, bornes inversées refusées.
+
+| Constat | Suite donnée |
+|---|---|
+| `next(200601, -1)` donne `200600`, `previous(200612, -1)` donne `200613` | **figé, sans effet** : aucun appelant ne passe de négatif (décalage de carte 0 à 3, plages des graphiques et de l'impression positives) ; `offset` les gère |
+| `isContinuousSequence` sur un tableau vide : `ArrayIndexOutOfBoundsException` | figé : `MonthListStringifier`, seul appelant, écarte la liste vide avant |
+| `toDate(202402, 31)` donne le 2 mars | figé : voulu (« comme le Calendar d'origine »), les appelants passent des jours valides |
+| Année courte sans zéro initial : « Feb 5 » pour février 2005 | figé, sans effet aujourd'hui : seul lecteur, l'en-tête des colonnes du budget imprimé, limité à l'année en cours ou aux mois autour du mois courant |
+| `ClosedMonthRange.length()` ne compte pas le dernier mois (3 pour 4 mois) | figé : plus d'appelant depuis la suppression de la migration 4.0, qui en avait souffert (F3b, `734be1f73`). Code mort à retirer |
+| Intersection de deux plages disjointes : `InvalidParameterException` | figé : seul appelant, l'impression du budget, croise avec la table des mois, qui contient toujours l'année et le mois courants |
+
+Autres utilitaires de dates regardés, non testés ici : `MonthDay`, `Day`, `CurrentMonth`, `DeferredCardDate` sont des
+types globs (lecture du dépôt, sans calcul) ; `org.globsframework.utils.Dates` (`globs`, `DatesTest`) ne sert à
+l'application qu'à lire et écrire des dates `yyyy/MM/dd`, pas au budget. `ProjectItem.getLastMonth` évalue
+`monthCount > 1` avec un `&` simple, qui lèverait une `NullPointerException` sans nombre de mois ; son appelant
+`getMonthRange` écarte ce cas avant.
+
+Suites complètes de `bv_desktop` : 1 155 tests avant le lot (4 min 28, 4 échecs par délai dépassé dans
+`ProjectSlidingTest` et `MultiAccountSeriesTest`, classes vertes relancées seules, charge moyenne 8), 1 182 verts
+après (4 min 08, lancée seule ; charge montée à 14 par une autre activité du Mac).
+
+Apprentissages du lot :
+- Un défaut de calcul de dates se juge par ses **appelants** : les trois défauts du sondage étaient réels mais
+  inatteignables. Suivre d'où viennent les arguments (combo `{0, 1, 2, 3}` du décalage de carte, constructeurs de
+  `ScrollableHistoChartRange`) suffit à le montrer.
+- Un mois 13 déborde sur l'année suivante : `202314` est février **2024**, bissextile. Calculer l'attente d'un cas
+  hors limites à partir de la date réelle, pas du numéro.
+- `Lang.setLocale` change aussi `Locale.getDefault()` : un test de libellés rétablit les deux.
+
+Relevé du sondage (2026-11-18), pour mémoire. Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
 essayés). Mais :
 
 - `next(200601, -1)` renvoie `200600` et `previous(200612, -1)` renvoie `200613`, des mois
@@ -457,6 +497,12 @@ mais `globs` a sa propre suite (813 tests), non mesurée ici : la mesure ne comp
 
 ## Chantier proposé
 
+**Chantier terminé le 2026-11-22**, toutes les cases cochées. Bilan d'après les comptes rendus : environ 190 tests
+unitaires écrits (C 14, F1 31, M 15, F2 33, F3 32, D 15, B 22, E 27), dont ceux de F3 partis pour la plupart avec la
+migration d'avant la 5.0 ; **29 défauts corrigés** (C 4, F1 1, F2 6, F3 5, D 5, B 8), chacun sur décision de Matthieu,
+plus du code sans lecteur supprimé (M, F2b, F2c). Restent gardés, par décision : compte clos en cours de mois (F2b),
+minimum NaN d'un mois sans opération (F2c), apostrophes du CSV (D), virement `[Compte]` du QIF (B).
+
 **État au 2026-11-21 : ouvert**, l'audit étant terminé. Ordre et décisions arrêtés avec Matthieu ce jour.
 À découper en petits lots, comme l'audit. Avant de corriger un comportement, consulter l'aide
 utilisateur de `bv_website` (formats d'import acceptés) pour trancher ce qui est voulu.
@@ -496,7 +542,8 @@ Décisions du 2026-11-21 :
 - [x] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`. Fait le 2026-11-22 (« Import QIF ») : huit défauts corrigés (dont cinq
   trouvés en chemin, autour des ventilations), virement `[Compte]` gardé comme enveloppe.
-- [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).
+- [x] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal). Fait le
+  2026-11-22 (« Dates ») : 27 tests (`MonthTest`, `ClosedMonthRangeTest`), aucun défaut en usage, rien de corrigé.
 - [x] **F3. Migration des données** (`model/upgrade`), et import JSON. Découpé le 2026-11-22 après mesure (voir
   « Migration des données ») ; fait le 2026-11-22. Le code testé par F3a (étapes par version) et F3b (migration
   4.0) a été supprimé le même jour avec les données d'avant la 5.0 ([audit-code.md](audit-code.md)) :

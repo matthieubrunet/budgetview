@@ -138,6 +138,9 @@ Migrations d'avant la 5.0, partie B (2026-11-22, 3 min 53) : même cas dans `Ser
 Lot B des tests unitaires (2026-11-22) : même cas dans `SavingsTest` (`testSimpleCase`, `testExternalToSavingsWithDate`,
 suite de 4 min 40, pendant que des sondes compilées à la main tournaient à côté) puis dans `SeriesGroupPrintingTest` (les
 2 tests, suite de 6 min 34), classes vertes relancées seules. La suite finale, lancée sans rien à côté : 2 min 57, verte.
+Lot E des tests unitaires (2026-11-22) : même cas dans `ProjectSlidingTest` et `MultiAccountSeriesTest` (2 tests
+chacun, « No window was shown » puis `RuntimeException`, 30 s chacun, suite de 4 min 28 sous une charge de 8),
+classes vertes relancées seules. La suite finale (4 min 08) est verte malgré une charge montée à 14.
 
 ## Questions ouvertes (arbitrage métier)
 
