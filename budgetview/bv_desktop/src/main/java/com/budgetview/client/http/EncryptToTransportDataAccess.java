@@ -373,6 +373,9 @@ public class EncryptToTransportDataAccess implements DataAccess {
     GlobList result = new GlobList(data.size());
 
     for (String globTypeName : data.keys()) {
+      if (SerializationManager.RETIRED_TYPE_NAMES.contains(globTypeName)) {
+        continue;
+      }
       GlobType globType;
       try {
         globType = getGlobType(globModel, globTypeName);

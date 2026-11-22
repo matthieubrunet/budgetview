@@ -80,6 +80,17 @@ public class DataVersionCheckTest extends PicsouTestCase {
     }
   }
 
+  public void testRetiredTypesAreIgnored() throws Exception {
+    MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
+    for (String name : new String[]{"synchro", "category", "seriesToCategory", "accountBalanceLimit", "DeferredCardPeriod"}) {
+      data.put(name, 1, new SerializedGlob(name, 1, 1, new byte[]{1}));
+    }
+    assertTrue(EncryptToTransportDataAccess.decrypt(new DataAccess.IdUpdater() {
+      public void update(IntegerField field, Integer lastAllocatedId) {
+      }
+    }, data, new FailingEncryptor(), model).isEmpty());
+  }
+
   public void testUnknownSnapshotHeader() throws Exception {
     SerializedByteArrayOutput output = new SerializedByteArrayOutput();
     output.getOutput().writeJavaString("6");

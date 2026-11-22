@@ -11,7 +11,7 @@ import com.budgetview.functests.utils.FunctionalTestCase;
 import com.budgetview.functests.utils.LoggedInFunctionalTestCase;
 import com.budgetview.shared.encryption.MD5PasswordBasedEncryptor;
 import com.budgetview.model.Account;
-import com.budgetview.model.deprecated.Category;
+import com.budgetview.model.Notes;
 import com.budgetview.model.PicsouModel;
 import com.budgetview.model.Transaction;
 import com.budgetview.session.SessionDirectory;
@@ -183,29 +183,29 @@ public class EncryptToTransportServerAccessTest extends FunctionalTestCase {
     }, InvalidState.class);
   }
 
-  public void testWithCategory() throws Exception {
+  public void testWithNotes() throws Exception {
     EncryptToTransportDataAccess serverAccess = createServerAccess();
     Glob glob = createUser("name", "password", serverAccess);
     serverAccess.getUserData(new DefaultChangeSet(), new DummyIdUpdater());
 
     assertEquals("name", glob.get(User.NAME));
 
-    Glob expected = GlobBuilder.init(Category.TYPE)
-      .set(Category.ID, 1).set(Category.NAME, "category name").set(Category.MASTER, 3).get();
+    Glob expected = GlobBuilder.init(Notes.TYPE)
+      .set(Notes.ID, 1).set(Notes.TEXT, "some notes").get();
 
     GlobRepository repository = init(serverAccess);
     repository.create(expected.getKey(), expected.toArray());
 
     GlobList result = serverAccess.getUserData(new DefaultChangeSet(), new DummyIdUpdater());
     assertEquals(1, result.size());
-    assertEquals(expected.get(Category.NAME), result.get(0).get(Category.NAME));
+    assertEquals(expected.get(Notes.TEXT), result.get(0).get(Notes.TEXT));
 
-    repository.update(Key.create(Category.TYPE, 1), Category.NAME, "other name");
+    repository.update(Key.create(Notes.TYPE, 1), Notes.TEXT, "other notes");
 
     DummyIdUpdater update = new DummyIdUpdater();
     GlobList updateResult = serverAccess.getUserData(new DefaultChangeSet(), update);
     assertEquals(1, updateResult.size());
-    assertEquals("other name", updateResult.get(0).get(Category.NAME));
+    assertEquals("other notes", updateResult.get(0).get(Notes.TEXT));
   }
 
   private Glob getHiddenUser(Glob glob) {

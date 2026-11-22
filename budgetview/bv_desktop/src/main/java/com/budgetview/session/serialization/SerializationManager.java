@@ -1,7 +1,6 @@
 package com.budgetview.session.serialization;
 
 import com.budgetview.model.*;
-import com.budgetview.model.deprecated.*;
 import com.budgetview.shared.utils.GlobSerializer;
 import org.globsframework.metamodel.GlobModel;
 import org.globsframework.metamodel.GlobType;
@@ -14,6 +13,13 @@ public class SerializationManager {
   public static Property<GlobType, GlobSerializer> SERIALIZATION_PROPERTY;
   public static Set<GlobType> REMOVED_GLOB = new HashSet<GlobType>();
 
+  /**
+   * Noms enregistrés de types retirés du modèle : leurs enregistrements, qu'une donnée de la 5.01 peut encore
+   * contenir (un Synchro dans celles de Matthieu), sont ignorés à la lecture et recopiés tels quels.
+   */
+  public static final Set<String> RETIRED_TYPE_NAMES =
+    Set.of("synchro", "category", "seriesToCategory", "accountBalanceLimit", "DeferredCardPeriod");
+
   public static void init(GlobModel globModel) {
 
     REMOVED_GLOB.add(Bank.TYPE);
@@ -22,19 +28,15 @@ public class SerializationManager {
     SERIALIZATION_PROPERTY = globModel.createGlobTypeProperty("serialization");
 
     Account.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Account.Serializer());
-    DeferredCardPeriod.TYPE.updateProperty(SERIALIZATION_PROPERTY, new DeferredCardPeriod.Serializer());
     DeferredCardDate.TYPE.updateProperty(SERIALIZATION_PROPERTY, new DeferredCardDate.Serializer());
-    Category.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Category.Serializer());
     Transaction.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Transaction.Serializer());
     TransactionImport.TYPE.updateProperty(SERIALIZATION_PROPERTY, new TransactionImport.Serializer());
     Month.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Month.Serializer());
     CurrentMonth.TYPE.updateProperty(SERIALIZATION_PROPERTY, new CurrentMonth.Serializer());
     Series.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Series.Serializer());
     SeriesBudget.TYPE.updateProperty(SERIALIZATION_PROPERTY, new SeriesBudget.Serializer());
-    SeriesToCategory.TYPE.updateProperty(SERIALIZATION_PROPERTY, new SeriesToCategory.Serializer());
     UserPreferences.TYPE.updateProperty(SERIALIZATION_PROPERTY, new UserPreferences.Serializer());
     UserVersionInformation.TYPE.updateProperty(SERIALIZATION_PROPERTY, new UserVersionInformation.Serializer());
-    AccountPositionThreshold.TYPE.updateProperty(SERIALIZATION_PROPERTY, new AccountPositionThreshold.Serializer());
     SubSeries.TYPE.updateProperty(SERIALIZATION_PROPERTY, new SubSeries.Serializer());
     Notes.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Notes.Serializer());
     SignpostStatus.TYPE.updateProperty(SERIALIZATION_PROPERTY, new SignpostStatus.Serializer());
@@ -45,7 +47,6 @@ public class SerializationManager {
     Bank.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Bank.Serializer());
     BankEntity.TYPE.updateProperty(SERIALIZATION_PROPERTY, new BankEntity.Serializer());
     AccountPositionError.TYPE.updateProperty(SERIALIZATION_PROPERTY, new AccountPositionError.Serializer());
-    Synchro.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Synchro.Serializer());
     Picture.TYPE.updateProperty(SERIALIZATION_PROPERTY, new Picture.Serializer());
     ProjectTransfer.TYPE.updateProperty(SERIALIZATION_PROPERTY, new ProjectTransfer.Serializer());
     ProjectItemAmount.TYPE.updateProperty(SERIALIZATION_PROPERTY, new ProjectItemAmount.Serializer());
