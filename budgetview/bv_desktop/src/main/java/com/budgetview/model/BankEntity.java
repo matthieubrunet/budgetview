@@ -105,9 +105,6 @@ public class BankEntity {
       else if (version == 2) {
         deserializeDataV2(fieldSetter, data);
       }
-      else if (version == 1) {
-        deserializeDataV1(fieldSetter, data, id);
-      }
     }
 
     private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {
@@ -131,12 +128,6 @@ public class BankEntity {
       catch (EOFIOFailure e) {
         // écrit avant l'ajout de l'URL
       }
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data, Integer id) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(BANK, input.readInteger());
-      fieldSetter.set(LABEL, Integer.toString(id));
     }
   }
 

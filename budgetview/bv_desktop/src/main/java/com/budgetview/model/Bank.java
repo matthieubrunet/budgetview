@@ -122,27 +122,7 @@ public class Bank {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 7) {
-        deserializeDataV7(fieldSetter, data);
-      }
-      else if (version == 6) {
-        deserializeDataV6(fieldSetter, data);
-      }
-      else if (version == 5) {
-        deserializeDataV5(fieldSetter, data);
-      }
-      else if (version == 4) {
-        deserializeDataV4(fieldSetter, data);
-      }
-      else if (version == 3) {
-        deserializeDataV3(fieldSetter, data);
-      }
-      else if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-      else if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
+      deserializeDataV7(fieldSetter, data);
     }
 
     private void deserializeDataV7(FieldSetter fieldSetter, byte[] data) {
@@ -159,71 +139,6 @@ public class Bank {
       fieldSetter.set(OFX_DOWNLOAD, input.readBoolean());
       fieldSetter.set(SYNCHRO_ENABLED, input.readBoolean());
       fieldSetter.set(USER_CREATED, input.readBoolean());
-    }
-
-    private void deserializeDataV6(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(SHORT_NAME, input.readUtf8String());
-      fieldSetter.set(URL, input.readUtf8String());
-      fieldSetter.set(ICON, input.readUtf8String());
-      fieldSetter.set(DOWNLOAD_URL, input.readUtf8String());
-      fieldSetter.set(FID, input.readUtf8String());
-      fieldSetter.set(ORG, input.readUtf8String());
-      fieldSetter.set(INVALID_POSITION, input.readBoolean());
-      fieldSetter.set(OFX_DOWNLOAD, input.readBoolean());
-      fieldSetter.set(SYNCHRO_ENABLED, input.readBoolean());
-      fieldSetter.set(USER_CREATED, input.readBoolean());
-    }
-
-    private void deserializeDataV5(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(URL, input.readUtf8String());
-      fieldSetter.set(DOWNLOAD_URL, input.readUtf8String());
-      fieldSetter.set(FID, input.readUtf8String());
-      fieldSetter.set(ORG, input.readUtf8String());
-      fieldSetter.set(INVALID_POSITION, input.readBoolean());
-      fieldSetter.set(OFX_DOWNLOAD, input.readBoolean());
-      fieldSetter.set(SYNCHRO_ENABLED, input.readBoolean());
-      fieldSetter.set(USER_CREATED, input.readBoolean());
-    }
-
-    private void deserializeDataV4(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(URL, input.readUtf8String());
-      fieldSetter.set(DOWNLOAD_URL, input.readUtf8String());
-      fieldSetter.set(FID, input.readUtf8String());
-      fieldSetter.set(ORG, input.readUtf8String());
-      fieldSetter.set(INVALID_POSITION, input.readBoolean());
-      fieldSetter.set(OFX_DOWNLOAD, input.readBoolean());
-      fieldSetter.set(SYNCHRO_ENABLED, input.readBoolean());
-      fieldSetter.set(USER_CREATED, false);
-    }
-
-    private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readUtf8String());
-      String url = input.readUtf8String();
-      fieldSetter.set(URL, url);
-      fieldSetter.set(DOWNLOAD_URL, url);
-      fieldSetter.set(SYNCHRO_ENABLED, input.readBoolean());
-      fieldSetter.set(USER_CREATED, false);
-    }
-
-    private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(URL, input.readUtf8String());
-      fieldSetter.set(USER_CREATED, false);
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readJavaString());
-      fieldSetter.set(URL, input.readJavaString());
-      fieldSetter.set(USER_CREATED, false);
     }
   }
 

@@ -69,15 +69,6 @@ public class TransactionImport {
       else if (version == 4) {
         deserializeDataV4(fieldSetter, data);
       }
-      else if (version == 3) {
-        deserializeDataV3(fieldSetter, data);
-      }
-      else if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-      else if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
     }
 
     private void deserializeDataV5(FieldSetter fieldSetter, byte[] data) {
@@ -95,28 +86,6 @@ public class TransactionImport {
       fieldSetter.set(TransactionImport.IMPORT_DATE, input.readDate());
       fieldSetter.set(TransactionImport.FILE_CONTENT, input.readBytes());
       fieldSetter.set(TransactionImport.IS_WITH_SERIES, input.readBoolean());
-      fieldSetter.set(TransactionImport.REPLACE_SERIES, false);
-    }
-
-    private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(TransactionImport.SOURCE, input.readUtf8String());
-      fieldSetter.set(TransactionImport.IMPORT_DATE, input.readDate());
-      fieldSetter.set(TransactionImport.FILE_CONTENT, input.readBytes());
-      fieldSetter.set(TransactionImport.REPLACE_SERIES, false);
-    }
-
-    private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(TransactionImport.SOURCE, input.readUtf8String());
-      fieldSetter.set(TransactionImport.IMPORT_DATE, input.readDate());
-      fieldSetter.set(TransactionImport.REPLACE_SERIES, false);
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(TransactionImport.SOURCE, input.readJavaString());
-      fieldSetter.set(TransactionImport.IMPORT_DATE, input.readDate());
       fieldSetter.set(TransactionImport.REPLACE_SERIES, false);
     }
   }

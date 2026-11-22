@@ -46,36 +46,7 @@ public class UserVersionInformation {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
-      if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-      if (version == 3) {
-        deserializeDataV3(fieldSetter, data);
-      }
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(ID, input.readInteger());
-      fieldSetter.set(CURRENT_SOFTWARE_VERSION, "0.9");
-      fieldSetter.set(CURRENT_JAR_VERSION, input.readLong());
-      long latestJar =  input.readLong();
-      fieldSetter.set(CURRENT_BANK_CONFIG_VERSION, input.readLong());
-      long latestConfig = input.readLong();
-    }
-
-    private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(ID, input.readInteger());
-      fieldSetter.set(CURRENT_SOFTWARE_VERSION, input.readUtf8String());
-      String version =  input.readUtf8String();
-      fieldSetter.set(CURRENT_JAR_VERSION, input.readLong());
-      long latestJar =  input.readLong();
-      fieldSetter.set(CURRENT_BANK_CONFIG_VERSION, input.readLong());
-      long latestConfig = input.readLong();
+      deserializeDataV3(fieldSetter, data);
     }
 
     private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {

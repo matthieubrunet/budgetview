@@ -120,22 +120,7 @@ public class SeriesBudget {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
-      if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(SeriesBudget.SERIES, input.readInteger());
-      fieldSetter.set(SeriesBudget.MONTH, input.readInteger());
-      fieldSetter.set(SeriesBudget.PLANNED_AMOUNT, input.readDouble());
-      fieldSetter.set(SeriesBudget.DAY, input.readInteger());
-      fieldSetter.set(SeriesBudget.ACTIVE, input.readBoolean());
-      fieldSetter.set(SeriesBudget.ACTUAL_AMOUNT, null);
+      deserializeDataV2(fieldSetter, data);
     }
 
     private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {

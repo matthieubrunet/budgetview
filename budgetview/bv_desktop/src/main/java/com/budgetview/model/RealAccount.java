@@ -229,17 +229,8 @@ public class RealAccount {
       if (version == 5) {
         deserializeDataV5(fieldSetter, data);
       }
-      else if (version == 4) {
-        deserializeDataV4(fieldSetter, data);
-      }
-      else if (version == 3) {
-        deserializeDataV3(fieldSetter, data);
-      }
       else if (version == 2) {
         deserializeDataV2(fieldSetter, data);
-      }
-      else if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
       }
     }
 
@@ -262,76 +253,9 @@ public class RealAccount {
       fieldSetter.set(ENABLED, input.readBoolean());
     }
 
-    private void deserializeDataV4(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(NUMBER, input.readUtf8String());
-      fieldSetter.set(POSITION, input.readUtf8String());
-      fieldSetter.set(POSITION_DATE, input.readDate());
-      fieldSetter.set(BANK, input.readInteger());
-      fieldSetter.set(BANK_ENTITY, input.readInteger());
-      fieldSetter.set(BANK_ENTITY_LABEL, input.readUtf8String());
-      fieldSetter.set(ACCOUNT_TYPE, input.readInteger());
-      fieldSetter.set(ACCOUNT, input.readInteger());
-      fieldSetter.set(CARD_TYPE, input.readInteger());
-      fieldSetter.set(TRANSACTION_ID, input.readInteger());
-      fieldSetter.set(PROVIDER, input.readInteger());
-      fieldSetter.set(PROVIDER_ACCOUNT_ID, input.readInteger());
-      fieldSetter.set(ENABLED, input.readBoolean());
-    }
-
-    private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      input.readInteger(); // SYNCHRO
-      fieldSetter.set(BANK, input.readInteger());
-      input.readUtf8String(); // BANK_ID
-      fieldSetter.set(BANK_ENTITY, input.readInteger());
-      fieldSetter.set(BANK_ENTITY_LABEL, input.readUtf8String());
-      input.readUtf8String(); // ACC_TYPE
-      input.readUtf8String(); // URL
-      input.readUtf8String(); // ORG
-      input.readUtf8String(); // FID
-      fieldSetter.set(NUMBER, input.readUtf8String());
-      fieldSetter.set(POSITION, input.readUtf8String());
-      fieldSetter.set(POSITION_DATE, input.readDate());
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(ACCOUNT_TYPE, input.readInteger());
-      input.readBoolean(); // SAVINGS
-      fieldSetter.set(ACCOUNT, input.readInteger());
-      fieldSetter.set(CARD_TYPE, input.readInteger());
-      fieldSetter.set(TRANSACTION_ID, input.readInteger());
-      input.readBoolean(); // FROM_SYNCHRO
-      fieldSetter.set(PROVIDER, input.readInteger());
-      fieldSetter.set(PROVIDER_ACCOUNT_ID, input.readInteger());
-    }
-
     private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
       SerializedInput input = SerializedInputOutputFactory.init(data);
       input.readInteger(); // SYNCHRO
-      fieldSetter.set(BANK, input.readInteger());
-      input.readUtf8String(); // BANK_ID
-      fieldSetter.set(BANK_ENTITY, input.readInteger());
-      fieldSetter.set(BANK_ENTITY_LABEL, input.readUtf8String());
-      input.readUtf8String(); // ACC_TYPE
-      input.readUtf8String(); // URL
-      input.readUtf8String(); // ORG
-      input.readUtf8String(); // FID
-      fieldSetter.set(NUMBER, input.readUtf8String());
-      fieldSetter.set(POSITION, input.readUtf8String());
-      fieldSetter.set(POSITION_DATE, input.readDate());
-      fieldSetter.set(NAME, input.readUtf8String());
-      fieldSetter.set(ACCOUNT_TYPE, input.readInteger());
-      input.readBoolean(); // SAVINGS
-      fieldSetter.set(ACCOUNT, input.readInteger());
-      fieldSetter.set(CARD_TYPE, input.readInteger());
-      fieldSetter.set(TRANSACTION_ID, input.readInteger());
-      input.readBoolean(); // FROM_SYNCHRO
-      fieldSetter.set(PROVIDER, Provider.FILE_IMPORT.getId());
-      fieldSetter.set(PROVIDER_ACCOUNT_ID, null);
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
       fieldSetter.set(BANK, input.readInteger());
       input.readUtf8String(); // BANK_ID
       fieldSetter.set(BANK_ENTITY, input.readInteger());

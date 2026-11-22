@@ -115,21 +115,7 @@ public class CurrentMonth {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
-      else if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(ID, input.readInteger());
-      fieldSetter.set(LAST_TRANSACTION_MONTH, input.readInteger());
-      fieldSetter.set(LAST_TRANSACTION_DAY, input.readInteger());
-      fieldSetter.set(CURRENT_MONTH, TimeService.getCurrentMonth());
-      fieldSetter.set(CURRENT_DAY, TimeService.getCurrentDay());
+      deserializeDataV2(fieldSetter, data);
     }
 
     private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {

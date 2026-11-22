@@ -163,21 +163,7 @@ public class Project {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 5) {
-        deserializeDataV5(fieldSetter, data);
-      }
-      else if (version == 4) {
-        deserializeDataV4(fieldSetter, data);
-      }
-      else if (version == 3) {
-        deserializeDataV3(fieldSetter, data);
-      }
-      else if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-      else if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
+      deserializeDataV5(fieldSetter, data);
     }
 
     public byte[] serializeData(FieldValues fieldValues) {
@@ -196,38 +182,6 @@ public class Project {
       fieldSetter.set(Project.SERIES_GROUP, input.readInteger());
       fieldSetter.set(Project.ACTIVE, input.readBoolean());
       fieldSetter.set(Project.PICTURE, input.readInteger());
-    }
-
-    private void deserializeDataV4(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(Project.NAME, input.readUtf8String());
-      fieldSetter.set(Project.SERIES_GROUP, input.readInteger());
-      fieldSetter.set(Project.ACTIVE, input.readBoolean());
-      fieldSetter.set(Project.PICTURE, input.readInteger());
-      input.readInteger(); // Project.DEFAULT_ACCOUNT
-    }
-
-    private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(Project.NAME, input.readUtf8String());
-      fieldSetter.set(Project.SERIES_GROUP, input.readInteger());
-      fieldSetter.set(Project.ACTIVE, input.readBoolean());
-      fieldSetter.set(Project.PICTURE, input.readInteger());
-    }
-
-    private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(Project.NAME, input.readUtf8String());
-      fieldSetter.set(Project.SERIES, input.readInteger());
-      fieldSetter.set(Project.ACTIVE, input.readBoolean());
-      fieldSetter.set(Project.PICTURE, input.readInteger());
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(Project.NAME, input.readUtf8String());
-      fieldSetter.set(Project.SERIES, input.readInteger());
-      input.readDouble(); // Project.TOTAL_AMOUNT not used anymore;
     }
   }
 }

@@ -73,12 +73,7 @@ public class CloudProviderConnection {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 2) {
-        deserializeV2(fieldSetter, data);
-      }
-      else if (version == 1) {
-        deserializeV1(fieldSetter, data);
-      }
+      deserializeV2(fieldSetter, data);
     }
 
     private void deserializeV2(FieldSetter fieldSetter, byte[] data) {
@@ -90,17 +85,6 @@ public class CloudProviderConnection {
       fieldSetter.set(INITIALIZED, input.readBoolean());
       fieldSetter.set(PASSWORD_ERROR, input.readBoolean());
       fieldSetter.set(ACTION_NEEDED, input.readBoolean());
-    }
-
-    private void deserializeV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      fieldSetter.set(PROVIDER, input.readInteger());
-      fieldSetter.set(PROVIDER_CONNECTION_ID, input.readInteger());
-      fieldSetter.set(BANK, input.readInteger());
-      fieldSetter.set(BANK_NAME, input.readUtf8String());
-      fieldSetter.set(INITIALIZED, input.readBoolean());
-      fieldSetter.set(PASSWORD_ERROR, input.readBoolean());
-      fieldSetter.set(ACTION_NEEDED, false);
     }
   }
 }

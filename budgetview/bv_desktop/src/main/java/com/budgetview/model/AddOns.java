@@ -91,15 +91,7 @@ public class AddOns {
     }
 
     public void deserializeData(int version, byte[] data, Integer id, FieldSetter fieldSetter) {
-      if (version == 3) {
-        deserializeDataV3(fieldSetter, data);
-      }
-      else if (version == 2) {
-        deserializeDataV2(fieldSetter, data);
-      }
-      else if (version == 1) {
-        deserializeDataV1(fieldSetter, data);
-      }
+      deserializeDataV3(fieldSetter, data);
     }
 
     private void deserializeDataV3(FieldSetter fieldSetter, byte[] data) {
@@ -109,26 +101,6 @@ public class AddOns {
       fieldSetter.set(GROUPS, input.readBoolean());
       fieldSetter.set(ANALYSIS, input.readBoolean());
       fieldSetter.set(MOBILE, input.readBoolean());
-    }
-
-    private void deserializeDataV2(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      Boolean projects = input.readBoolean();
-      fieldSetter.set(EXTRA_RANGE, projects);
-      fieldSetter.set(PROJECTS, projects);
-      fieldSetter.set(GROUPS, input.readBoolean());
-      fieldSetter.set(ANALYSIS, input.readBoolean());
-      fieldSetter.set(MOBILE, input.readBoolean());
-    }
-
-    private void deserializeDataV1(FieldSetter fieldSetter, byte[] data) {
-      SerializedInput input = SerializedInputOutputFactory.init(data);
-      Boolean projects = input.readBoolean();
-      fieldSetter.set(EXTRA_RANGE, projects);
-      fieldSetter.set(PROJECTS, projects);
-      fieldSetter.set(GROUPS, input.readBoolean());
-      fieldSetter.set(ANALYSIS, input.readBoolean());
-      fieldSetter.set(MOBILE, projects);
     }
   }
 }
