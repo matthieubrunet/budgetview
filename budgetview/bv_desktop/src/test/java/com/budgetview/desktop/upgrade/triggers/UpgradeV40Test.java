@@ -104,11 +104,11 @@ public class UpgradeV40Test extends UpgradeTestCase {
     // Sur plusieurs mois : un montant à 0 par mois, de la première à la dernière opération
     Glob ski = itemsOf(901).getFirst();
     assertEquals(202402, ski.get(ProjectItem.FIRST_MONTH).intValue());
-    // Défaut soupçonné : la durée vient de ClosedMonthRange.length(), soit Month.distance, qui ne compte pas le
-    // dernier mois. L'élément dure 2 mois pour 3 montants mensuels, et le projet finit en mars, avant l'opération
-    // d'avril (rattachée quand même à l'enveloppe de l'élément).
-    assertEquals(2, ski.get(ProjectItem.MONTH_COUNT).intValue());
-    assertEquals("[202402..202403]", Project.getMonthRange(find(Project.TYPE, 901), repository).toString());
+    // Corrigé (décision de Matthieu, 2026-11-22) : la durée venait de ClosedMonthRange.length(), soit Month.distance,
+    // qui ne compte pas le dernier mois. L'élément durait 2 mois pour 3 montants mensuels, et le projet finissait en
+    // mars, avant l'opération d'avril.
+    assertEquals(3, ski.get(ProjectItem.MONTH_COUNT).intValue());
+    assertEquals("[202402..202404]", Project.getMonthRange(find(Project.TYPE, 901), repository).toString());
     assertFalse(ski.isTrue(ProjectItem.USE_SAME_AMOUNTS));
     GlobList amounts = repository.getAll(ProjectItemAmount.TYPE, GlobMatchers.linkedTo(ski, ProjectItemAmount.PROJECT_ITEM));
     assertEquals(new HashSet<Integer>(Arrays.asList(202402, 202403, 202404)), amounts.getValueSet(ProjectItemAmount.MONTH));

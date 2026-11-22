@@ -339,7 +339,7 @@ public class ProjectUpgradeV40 {
       else {
         ClosedMonthRange range = new ClosedMonthRange(monthIds.getFirst(), monthIds.getLast());
         repository.update(item.getKey(),
-                          value(ProjectItem.MONTH_COUNT, range.length()),
+                          value(ProjectItem.MONTH_COUNT, range.length() + 1), // length() ne compte pas le dernier mois
                           value(ProjectItem.USE_SAME_AMOUNTS, false),
                           value(ProjectItem.PLANNED_AMOUNT, null));
         for (Integer month : range) {
