@@ -167,10 +167,12 @@ public class SeriesUpgradeV40 {
     if (transactions2.size() > 0) {
       return transactions2.getFirst().get(Transaction.AMOUNT) > 0;
     }
+    // Les deux séries d'une paire ont les mêmes comptes de départ et d'arrivée : la série 1 est au débit si
+    // l'une ou l'autre part du compte de la série 1, ou arrive sur celui de la série 2
     return Objects.equals(series1.get(Series.FROM_ACCOUNT), targetAccount1) ||
            Objects.equals(series1.get(Series.TO_ACCOUNT), targetAccount2) ||
-           Objects.equals(series2.get(Series.FROM_ACCOUNT), targetAccount2) ||
-           Objects.equals(series2.get(Series.TO_ACCOUNT), targetAccount1);
+           Objects.equals(series2.get(Series.FROM_ACCOUNT), targetAccount1) ||
+           Objects.equals(series2.get(Series.TO_ACCOUNT), targetAccount2);
   }
 
   private void tryToRepairTransactionSeries(Glob multiSeries, GlobList multiTransactions, Integer[] multiAccountIds, Glob monoSeries, GlobList monoTransactions, Integer[] monoAccountIds){

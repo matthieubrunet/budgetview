@@ -241,12 +241,12 @@ public class UpgradeV40Test extends UpgradeTestCase {
     Glob item = find(ProjectItem.TYPE, 921);
     assertEquals(922, item.get(ProjectItem.SERIES).intValue());
     assertEquals(923, find(Transaction.TYPE, 934).get(Transaction.SERIES).intValue());
-    // Défaut soupçonné (SeriesUpgradeV40.isSeries1Debit, voir testSavingsSeriesWithoutOperationsMayComeOutInverted) :
-    // le sens des deux séries peut sortir inversé (Livret2 vers Livret), selon l'ordre du dépôt, et les montants
-    // prévus le suivent : 100 prévus de Livret2 vers Livret. Le virement du projet, lui, garde le bon sens.
-    // Dans le bon sens, fixIncoherentFromToInTransferSeries a remis le montant de la série vers Livret2 en positif.
-    assertEquals(l2, find(Series.TYPE, 922).get(Series.TARGET_ACCOUNT).intValue());
-    checkDirection(l, l2, 922, 100);
+    // fixIncoherentFromToInTransferSeries remet en positif le montant de la série vers Livret2, le miroir suit.
+    // Corrigé (D2, voir testSavingsSeriesWithoutOperationsKeepTheirDirection) : le sens sortait parfois inversé.
+    checkTransfer(922, l, l2, l2);
+    checkTransfer(923, l, l2, l);
+    assertEquals(100.0, budget(922, 202404), 0.001);
+    assertEquals(-100.0, budget(923, 202404), 0.001);
     Glob transfer = ProjectTransfer.getTransferFromItem(item, repository);
     assertEquals(l, transfer.get(ProjectTransfer.FROM_ACCOUNT).intValue());
     assertEquals(l2, transfer.get(ProjectTransfer.TO_ACCOUNT).intValue());
@@ -293,7 +293,7 @@ public class UpgradeV40Test extends UpgradeTestCase {
     assertTrue(repository.getAll(StandardMessage.TYPE).isEmpty());
   }
 
-  public void testSavingsSeriesWithoutOperationsMayComeOutInverted() throws Exception {
+  public void testSavingsSeriesWithoutOperationsKeepTheirDirection() throws Exception {
     Glob courant = createAccount("Courant", AccountType.MAIN, 1000, null);
     Glob livret = createAccount("Livret", AccountType.SAVINGS, 5000, null);
     int c = courant.get(Account.ID);
@@ -303,15 +303,15 @@ public class UpgradeV40Test extends UpgradeTestCase {
 
     restore(data);
 
-    // Défaut soupçonné : sans opération, isSeries1Debit déduit le sens des comptes des séries, mais ses deux
-    // derniers tests sont inversés (comptes de la seconde série comparés à la cible de la seconde, au lieu de la
-    // première). Le sens sort juste si la série tirée en premier est celle du compte de départ, inversé sinon
-    // (Livret vers Courant) : au hasard de l'ordre du dépôt. C'est l'instabilité de
-    // SeriesUpgradeTest.disabled_testNoMessagesDisplayedWhenConvertingASavingsSeriesWithNoTransactionsAndASingleMainAccount.
-    // Les montants prévus suivent le sens : inversé, 100 prévus de Livret vers Courant.
-    assertEquals(l, find(Series.TYPE, 942).get(Series.TARGET_ACCOUNT).intValue());
-    assertEquals(c, find(Series.TYPE, 943).get(Series.TARGET_ACCOUNT).intValue());
-    checkDirection(c, l, 942, 100);
+    // Corrigé (décision de Matthieu, 2026-11-22) : sans opération, isSeries1Debit déduit le sens des comptes des
+    // séries, mais ses deux derniers tests comparaient les comptes de la seconde série à la cible de la seconde au
+    // lieu de la première. Le sens sortait inversé (Livret vers Courant), montants prévus compris, quand la série
+    // tirée en premier dans l'ordre du dépôt était celle du livret : instabilité de
+    // SeriesUpgradeTest.testNoMessagesDisplayedWhenConvertingASavingsSeriesWithNoTransactionsAndASingleMainAccount.
+    checkTransfer(942, c, l, l);
+    checkTransfer(943, c, l, c);
+    assertEquals(100.0, budget(942, 202404), 0.001);
+    assertEquals(-100.0, budget(943, 202404), 0.001);
   }
 
   public void testSavingsSeriesWithoutOperationsOnAllMainAccountsTakesTheFirstMainAccount() throws Exception {
@@ -327,7 +327,8 @@ public class UpgradeV40Test extends UpgradeTestCase {
 
     assertEquals(l, find(Series.TYPE, 942).get(Series.TARGET_ACCOUNT).intValue());
     assertEquals(c, find(Series.TYPE, 943).get(Series.TARGET_ACCOUNT).intValue());
-    checkDirection(c, l, 942, 100);
+    checkTransfer(942, c, l, l);
+    checkTransfer(943, c, l, c);
     checkMessages("Series 'Epargne' is now using account 'Courant'.");
   }
 
@@ -499,23 +500,6 @@ public class UpgradeV40Test extends UpgradeTestCase {
     assertEquals("from", from, series.get(Series.FROM_ACCOUNT).intValue());
     assertEquals("to", to, series.get(Series.TO_ACCOUNT).intValue());
     assertEquals("target", target, series.get(Series.TARGET_ACCOUNT).intValue());
-  }
-
-  /**
-   * Paire dont le sens dépend de l'ordre du dépôt : les deux séries vont d'un des deux comptes à l'autre, et le
-   * montant prévu en avril est positif pour la série du compte d'arrivée, négatif pour l'autre.
-   */
-  private void checkDirection(int account1, int account2, int seriesId, double amount) {
-    Glob series = find(Series.TYPE, seriesId);
-    Glob mirror = repository.findLinkTarget(series, Series.MIRROR_SERIES);
-    Set<Integer> expected = new HashSet<Integer>(Arrays.asList(account1, account2));
-    assertEquals(expected, new HashSet<Integer>(Arrays.asList(series.get(Series.FROM_ACCOUNT), series.get(Series.TO_ACCOUNT))));
-    assertEquals(series.get(Series.FROM_ACCOUNT), mirror.get(Series.FROM_ACCOUNT));
-    assertEquals(series.get(Series.TO_ACCOUNT), mirror.get(Series.TO_ACCOUNT));
-    for (Glob glob : new Glob[]{series, mirror}) {
-      boolean arrival = glob.get(Series.TARGET_ACCOUNT).equals(glob.get(Series.TO_ACCOUNT));
-      assertEquals(glob.get(Series.NAME), arrival ? amount : -amount, budget(glob.get(Series.ID), 202404), 0.001);
-    }
   }
 
   private void checkMessages(String... expected) {
