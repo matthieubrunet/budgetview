@@ -200,7 +200,8 @@ public abstract class AllTriggersTestCase extends TestCase {
                         value(Series.TARGET_ACCOUNT, from.get(Account.ID)));
   }
 
-  private Glob createSeries(FieldValue... values) {
+  /** Série quelconque, budgets mensuels compris (comme {@link #createEnvelope}). */
+  protected Glob createSeries(FieldValue... values) {
     repository.startChangeSet();
     try {
       Glob series = repository.create(Series.TYPE, values);
