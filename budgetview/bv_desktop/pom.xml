@@ -89,12 +89,6 @@
             <!-- Classe dont tous les tests sont désactivés (voir ses commentaires) :
                  JUnit 3 signale sinon « No tests found » comme un échec. -->
             <exclude>**/SingleInstanceTest.java</exclude>
-            <!-- Restaurent des sauvegardes des jars 96 à 141, refusées depuis le contrôle des versions
-                 (données d'avant la 5.0) : à supprimer avec la migration (partie B du chantier
-                 « Formats et migrations d'avant la 5.0 », docs/audit-code.md). -->
-            <exclude>**/functests/upgrade/ProjectUpgradeTest.java</exclude>
-            <exclude>**/functests/upgrade/SeriesUpgradeTest.java</exclude>
-            <exclude>**/functests/upgrade/DeferredAccountUpgradeTest.java</exclude>
           </excludes>
         </configuration>
       </plugin>
