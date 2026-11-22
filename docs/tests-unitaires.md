@@ -226,6 +226,41 @@ ne passent donc par aucune étape (`globsReset` s'arrête dès que les versions 
 de la 6.x devra monter `JAR_VERSION`. Les défauts de la migration ne touchent que la restauration d'une ancienne
 sauvegarde (« Fichier → Restaurer une sauvegarde ») : des données migrées autrefois l'ont été par le même code.
 
+**Lot F3a fait le 2026-11-22** : `UpgradeTriggerTest` (16 tests), sur `AllTriggersTestCase` (qui garde désormais son
+`directory` en champ), avec les banques chargées comme `PicsouInit.initBank`. Chaque test copie les globs du dépôt
+(`duplicate`), les retouche comme les écrivait l'ancien jar (`GlobBuilder`), puis les relit comme
+`BackupService.restore` : `reset` avec `UpgradeTrigger` en tête, puis `postProcessing`.
+
+Sans défaut : à jar égal, rien ne bouge ; tout jar plus ancien réaligne les extensions, supprime les virements
+invalides (opérations remises à catégoriser) et les opérations à 0 créées par une série ; avant 142, disposition des
+écrans effacée, graphiques des livrets masqués, marques de miroir effacées ; avant 141, proportions du budget
+recréées ; avant 133, opérations prévues du compte de synthèse supprimées ; avant 117, ouverture et clôture créées
+d'après les opérations ; avant 97, banque reprise de l'agence ; avant 65, réglages des opérations prévues ; avant 54,
+virements non automatiques ; avant 19, anciens profils passés en « personnalisé » ; avant 16, série « occasionnelle »
+supprimée ; avant 10, libellés en majuscules (le libellé affiché aussi).
+
+| Constat | Suite donnée |
+|---|---|
+| Configuration des banques plus récente que les données, jar inchangé : opérations déjà importées non relues avec les nouvelles règles de libellés. `globsReset` s'arrêtait à jar égal avant de comparer les versions, et `ConfigUpgradeTrigger` ne réagit qu'à un changement de version fait après le chargement | **corrigé** (`06ed6f09a`), décision de Matthieu : comparaison faite aussi à jar égal. `BANK_CONFIG_VERSION` reste à 7, donc rien ne change pour les données actuelles ; les règles BNP restaurées le 2026-11-15 ne s'appliquent qu'aux nouveaux imports |
+| Données d'avant le jar 93 (août 2012) : un compte sans aucune opération recevait une ouverture à 0, son solde saisi était perdu | **corrigé** (`943f646d3`), décision de Matthieu : l'ouverture prend le solde enregistré du compte |
+| Avant 142 : le thème de couleurs choisi est remis au standard | figé : une seule fois, au passage à la 4.0 |
+| Avant 117 : une clôture est créée aussi pour un compte ouvert, puis supprimée par `AccountInitialPositionTrigger`, qui laisse `CLOSED_TRANSACTION` désigner une opération absente | figé : sans effet, une clôture ultérieure en recrée une (comme après la réouverture d'un compte) |
+| Avant 94 : le jour de débit d'une carte à débit différé est pris dans le plus ancien mois connu, pas le plus récent | figé : données d'avant août 2012 |
+| Étapes non testées : avant 24 (préfixe « Prévu : » des opérations prévues), 34, 59 et 68 (épargne d'avant 2010), 90 (projets, avec F3b) | — |
+
+Suites complètes de `bv_desktop` : 1 104 tests verts avant le lot, 1 120 verts après les tests et les corrections.
+
+Apprentissages du lot :
+- Les étapes sont **cumulatives** : partir d'un vieux jar exécute toutes les suivantes, ce qui peut masquer l'étape
+  visée. La suppression des opérations à 0 créées par une série ne joue qu'à partir du jar 142 : l'étape « < 142 »
+  efface d'abord leur marque `CREATED_BY_SERIES`.
+- Après le `reset`, les anciennes instances de globs sont « supprimées » : les relire par leur clé (`get(glob)`)
+  avant d'appeler `checkOperations` ou d'en lire un champ.
+- Une étape à jar inférieur peut appeler un service du `Directory` absent du dépôt de test (`UpgradeService` dès
+  qu'un compte change de banque, `JFrame` pour la disposition) : les ajouter, et donner une banque aux comptes.
+- Une nouvelle migration de la 6.x devra monter `JAR_VERSION` (156, celui de la 5.01) ; une nouvelle version des
+  règles de banques, `BANK_CONFIG_VERSION` seul suffit désormais.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -341,9 +376,9 @@ Décisions du 2026-11-21 :
 - [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).
 - [ ] **F3. Migration des données** (`model/upgrade`), et import JSON. Découpé le 2026-11-22 après mesure (voir
   « Migration des données ») :
-  - [ ] **F3a. Aiguillage et étapes de `UpgradeTrigger`** hors migration 4.0 : version du jar, étapes communes,
-    étapes des jars 9 à 141, relecture des banques (`UpgradeService`, `ConfigUpgradeTrigger`). Tests écrits le
-    2026-11-22 (`UpgradeTriggerTest`), deux défauts soupçonnés en attente de décision.
+  - [x] **F3a. Aiguillage et étapes de `UpgradeTrigger`** hors migration 4.0 : version du jar, étapes communes,
+    étapes des jars 9 à 141, relecture des banques (`UpgradeService`, `ConfigUpgradeTrigger`). Fait le 2026-11-22
+    (« Migration des données ») : deux défauts corrigés.
   - [ ] **F3b. Migration 4.0** (jar < 142) : `ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`,
     `SeriesErrorsUpgrade.fixMissingGroups` ; y reprendre `ProjectUpgradeTest.disabled_testProjectsWithVariousTranferItemsFromJar125`
     et l'instable `SeriesUpgradeTest`.
