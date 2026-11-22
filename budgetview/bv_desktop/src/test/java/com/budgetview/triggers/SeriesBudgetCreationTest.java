@@ -123,9 +123,10 @@ public class SeriesBudgetCreationTest extends AllTriggersTestCase {
     // Le montant tapé ne va qu'aux mois actifs : juillet reste vide, mis à 0 à la validation
     checkBudgets(courses, "202401-202406 -30.0", "202407 0.0 inactif", "202408-202504 -30.0");
 
-    // DÉFAUT SOUPÇONNÉ : recoché, juillet est prévu à 0 entre deux mois à -30
+    // Recoché, juillet prend le montant du mois actif précédent (il restait à 0 jusqu'au lot G3a, décision de Matthieu)
+    setAmount(courses, 202406, -35.);
     editInDialog(courses, (local, series) -> local.update(series.getKey(), Series.JULY, true));
-    checkBudgets(courses, "202401-202406 -30.0", "202407 0.0", "202408-202504 -30.0");
+    checkBudgets(courses, "202401-202405 -30.0", "202406-202407 -35.0", "202408-202504 -30.0");
   }
 
   /** Le décalage vers un mois désactivé est refusé (ShiftTransactionAction, Series.isValidMonth) : seule la catégorisation y mène. */

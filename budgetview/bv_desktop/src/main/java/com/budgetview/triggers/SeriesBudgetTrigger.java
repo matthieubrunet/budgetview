@@ -1,6 +1,7 @@
 package com.budgetview.triggers;
 
 import com.budgetview.model.*;
+import com.budgetview.shared.utils.Amounts;
 import org.globsframework.metamodel.fields.IntegerField;
 import org.globsframework.model.*;
 import org.globsframework.utils.collections.Pair;
@@ -112,6 +113,11 @@ public class SeriesBudgetTrigger extends AbstractChangeSetListener {
               active = true;
             }
           }
+          if (active && !irregular && !seriesBudget.isTrue(SeriesBudget.ACTIVE)
+              && Amounts.isNullOrZero(seriesBudget.get(SeriesBudget.PLANNED_AMOUNT))) {
+            // Mois recoché sans montant (décoché dès la création, le montant tapé ne lui est pas allé)
+            monthsToFill.add(monthId);
+          }
           repository.update(seriesBudget.getKey(),
                             value(SeriesBudget.DAY, Month.getDay(series.get(Series.DAY), monthId)),
                             value(SeriesBudget.ACTIVE, active));
@@ -129,7 +135,7 @@ public class SeriesBudgetTrigger extends AbstractChangeSetListener {
   }
 
   /**
-   * Mois rendus à une enveloppe existante (période prolongée) : montant du mois actif précédent, ou à défaut du premier
+   * Mois rendus à une enveloppe existante (période prolongée, mois recoché sans montant) : montant du mois actif précédent, ou à défaut du premier
    * mois actif suivant, comme pour un mois ajouté (MonthsToSeriesBudgetTrigger). Sans autre mois actif (enveloppe
    * nouvelle), le montant initial reste.
    */

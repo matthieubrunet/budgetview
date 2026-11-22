@@ -231,8 +231,10 @@ public class BalanceTest extends LoggedInFunctionalTestCase {
     mainAccounts.checkReferencePosition(0.00, "2008/08/12");
     savingsAccounts.checkReferencePosition(1000.00, "2008/08/12");
 
+    // Les mois cochés de « Courses » (janvier, mai, septembre) prennent les 100 tapés ; ils restaient à 0 avant le
+    // lot G3a, d'où un solde qui ne bougeait pas les mois où l'enveloppe est affichée
     timeline.selectMonth("2009/06");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -200);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -500.00);
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1200.00);
 
     mainAccounts.checkReferencePosition(0.00, "2008/08/12");
@@ -240,37 +242,37 @@ public class BalanceTest extends LoggedInFunctionalTestCase {
 
     timeline.selectMonth("2009/05");
     budgetView.recurring.checkSeriesPresent("Courses");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -200.00);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -500.00);
     budgetView.transfer.checkSeriesNotPresent("Epargne");
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1200.00);
 
     timeline.selectMonth("2009/04");
     budgetView.recurring.checkSeriesNotPresent("Courses");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -200.00);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -400.00);
     budgetView.transfer.checkSeriesNotPresent("Epargne");
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1200.00);
 
     timeline.selectMonth("2009/03");
     budgetView.recurring.checkSeriesNotPresent("Courses");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -200.00);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -400.00);
     budgetView.transfer.checkSeriesPresent("Epargne");
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1200.00);
 
     timeline.selectMonth("2009/02");
     budgetView.recurring.checkSeriesNotPresent("Courses");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -100.00);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -300.00);
     budgetView.transfer.checkSeriesNotPresent("Epargne");
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1100.00);
 
     timeline.selectMonth("2009/01");
     budgetView.recurring.checkSeriesPresent("Courses");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -100.00);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -300.00);
     budgetView.transfer.checkSeriesPresent("Epargne");
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1100.00);
 
     timeline.selectMonth("2008/12");
     budgetView.recurring.checkSeriesNotPresent("Courses");
-    mainAccounts.checkEndOfMonthPosition("Account n. 000111", 0.00);
+    mainAccounts.checkEndOfMonthPosition("Account n. 000111", -100.00);
     budgetView.transfer.checkSeriesNotPresent("Epargne");
     savingsAccounts.checkEndOfMonthPosition("Account n. 000222", 1000.00);
 
