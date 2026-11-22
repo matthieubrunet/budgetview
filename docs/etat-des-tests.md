@@ -133,6 +133,10 @@ des classes différentes : `LoginTest` ×2, `AccountEditionTest` ×2, `DeferredT
 `ProjectManagementTest` ×1 (`createFirstProject` introuvable). Toutes vertes relancées seules. Un vrai écart se
 reconnaît à l'inverse : il échoue vite (3 s pour `MultiAccountSeriesTest`, contre 30 s et plus pour un délai) et sur
 une comparaison de valeurs, pas sur une fenêtre absente.
+Lot F2c (2026-11-22, Apple M5) : suites de 2 min 54 à 3 min 21 sous une charge moyenne de 6 à 11 ; une seule a eu deux
+échecs de ce type, dans `AddOnsTest` (`testAnalysisActionsAreHiddenWhenAddOnIsDisabled`,
+`testAccessingProjectsWhenTheAddOnIsDisabled` : « No window was shown » dans `setUp`, 30 s chacun), classe verte relancée seule.
+Le même lot montre l'autre signe : `DashboardDatesTest` a échoué en 0,4 s sur une valeur, et c'était un vrai écart.
 
 ## Questions ouvertes (arbitrage métier)
 

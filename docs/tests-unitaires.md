@@ -169,6 +169,46 @@ désactivé ; montant changé pour un mois ; virement vers l'épargne prévu des
 
 `levelPlannedWhenExceeded` (report entre comptes) garde son test dédié dans `PlannedTransactionCreationTriggerTest`.
 
+### Totaux du budget (`BudgetStatTrigger`)
+
+**Lot F2c fait le 2026-11-22** : `BudgetStatTriggerTest` (10 tests), sur `AllTriggersTestCase` (`createSeries` y est devenu
+protégé, pour les revenus et charges fixes). Le trigger calcule deux tables transitoires (`DesktopModel`) :
+- `BudgetStat`, par mois : réel, prévu, reste et dépassement (parts positive et négative), total retenu de chaque type
+  d'enveloppe, total des dépenses, bilan du mois, reste à catégoriser. Lu par la vue Budget (`TotalBudgetAreaAmounts`) et
+  les analyses (graphique de bilan, table, ligne « À catégoriser ») ;
+- `AccountStat`, par compte et par mois : début, minimum passé, minimum à venir, fin, nombre de comptes, total au minimum
+  et compte au minimum pour le total des comptes courants. Lu par la frise (couleur et infobulle), la météo des comptes et
+  le « disponible » du tableau de bord (`AccountWeatherTrigger`, `DashboardStatUpdater`), et la ligne « Comptes courants »
+  des analyses.
+
+Sans défaut : reste et dépassement négatifs pour une dépense, positifs pour un revenu ; total retenu égal au réel avant
+le mois de la dernière opération, au plus grand du réel et du prévu ensuite (comme `SeriesStat.SUMMARY_AMOUNT`, donc mars
+garde son prévu s'il n'y a rien en avril) ; bilan = revenus + dépenses + reste à catégoriser, sans « Autres » ; virement
+compté une fois, du côté du compte courant, et ignoré entre deux livrets ou deux comptes courants ; dépense de carte à
+débit différé au budget du mois de débit ; minimum du total au compte le plus bas, avec le total à cet instant ; épargne
+totalisée à part.
+
+| Constat | Suite donnée |
+|---|---|
+| Carte à débit différé : le total des dépenses (`EXPENSE_SUMMARY`, barre « Dépenses » du graphique de bilan) comptait « Autres », donc le prélèvement **en plus** des opérations de la carte : -400 pour 300 de courses | **corrigé** (`ca5295cd1`), décision de Matthieu : « Autres » exclu, comme dans le bilan. `DeferredTest.testDeferredSpecificSeriesNotShownInAnalysisView` veut la série de la carte absente des analyses |
+| Compte dont le premier mois n'a que l'ouverture : fin de mois à 0 au lieu du solde (le constructeur de `MinAccountPosition` ne fixait la fin que pour une clôture), pour le compte et le total, jusqu'à l'opération suivante | **corrigé** (`065c36918`), décision de Matthieu. `DashboardDatesTest.testDaysSinceLastManualTransactionInput` figeait le défaut (« Available… » à 0 pour un total de +1000, alors que les deux sont égaux partout ailleurs dans le test) : attente passée à +1000 |
+| Après la dernière opération, réelle ou prévue, un seul mois recevait des soldes (la boucle de recopie reprenait `current`, nul après une recopie) : au-delà, frise à 0 et ligne « Comptes courants » vide, sans enveloppe à montant prévu (12 mois futurs par défaut) | **corrigé** (`df567ed7c`) : recopie jusqu'au dernier mois. Un compte clos n'est plus recopié après son mois de clôture (il l'était un mois, sans lecteur) |
+| Mois sans aucune opération sur les comptes courants, entre deux mois qui en ont : minimum du total à NaN, que la frise affiche (couleur indéterminée, infobulle « NaN ») | **défaut figé, gardé**, décision de Matthieu. La correction précédente n'y change que le début et la fin du mois |
+| Champs sans lecteur, plusieurs faux : `SAVINGS_IN` écrasé par le montant des virements sortants, `EXPENSE_REMAINING` et `EXPENSE_OVERRUN` réduits à leur part positive ; `EXPENSE`, `EXPENSE_PLANNED`, `SAVINGS_IN*`, `SAVINGS_OUT*`, `EXPENSE_FIELDS`, `EXPENSE_REMAINING_FIELDS` | **supprimés** (`a10f7a4a7`), décision de Matthieu : `SavingsBudgetStat` a ses propres champs d'épargne |
+| Opération non catégorisée d'un livret : comptée dans le bilan des comptes courants jusqu'à sa catégorisation | figé, décision de Matthieu |
+| Opération de carte non catégorisée : comptée au reste à catégoriser du mois de débit (mois budgétaire), et dans sa valeur absolue au mois de l'achat (`Uncategorized.getAbsAmount` lit `Transaction.MONTH`) | figé, décision de Matthieu |
+
+Suites complètes de `bv_desktop` : 1 094 tests verts avant le lot, 1 104 verts après les corrections (3 min 17).
+
+Leçon du lot : avant une correction, le `grep` des tests fonctionnels doit suivre **tous les lecteurs** de la table
+touchée, pas seulement l'écran visé. Le défaut de fin de mois (frise, analyses) n'était figé que dans un test du tableau
+de bord, qui lit `AccountStat` par `AccountWeather`. Un test fonctionnel peut figer un défaut au milieu d'un scénario par
+ailleurs cohérent : une valeur qui détonne avec les étapes voisines (0 disponible pour +1000 de total) le trahit.
+
+Méthode de sonde utilisée : la classe de test elle-même, écrite d'abord avec des `System.out.println("PROBE …")` des
+valeurs, lancée par `-Dtest`, puis convertie en assertions. Plus rapide que le `main` de « Refaire la sonde » pour du code
+qui exige le dépôt monté par `AllTriggersTestCase`.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -274,10 +314,10 @@ Décisions du 2026-11-21 :
 - [x] **M. Règles du modèle** : méthodes statiques de `Series` (`isValidMonth`, `isSeriesForAccounts`, `isValid`),
   `Account` (`areNoneImported`, `getMultiplierForInOrOutputOfTheAccount`), `Transaction` (`isOpenCloseAccount`,
   `isSplitTransaction`, `getAllSortedByPositionDate`). Ajouté après la mesure du lot A. Fait le 2026-11-21 (« Règles du modèle »).
-- [ ] **F2. Triggers** : budgets, soldes, opérations prévues. Découpé le 2026-11-21, base commune `AllTriggersTestCase` :
+- [x] **F2. Triggers** : budgets, soldes, opérations prévues. Découpé le 2026-11-21, base commune `AllTriggersTestCase`. Fait le 2026-11-22 :
   - [x] **F2a. Soldes** (`PositionTrigger`, cartes à débit différé). Fait le 2026-11-21 (« Soldes »).
   - [x] **F2b. Opérations prévues** (`PlannedTransactionCreationTrigger`, `SeriesShapeTrigger`). Fait le 2026-11-21 (« Opérations prévues ») : deux défauts corrigés, un gardé (compte clos en cours de mois), mode à opération unique supprimé.
-  - [ ] **F2c. Budgets** (`BudgetStatTrigger`).
+  - [x] **F2c. Budgets** (`BudgetStatTrigger`). Fait le 2026-11-22 (« Totaux du budget ») : trois défauts corrigés, un gardé (minimum NaN d'un mois sans opération), champs sans lecteur supprimés.
 - [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`.
