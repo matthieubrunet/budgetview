@@ -7,16 +7,21 @@ import com.budgetview.persistence.direct.ReadOnlyAccountDataManager;
 import com.budgetview.session.serialization.SerializationManager;
 import com.budgetview.session.serialization.SerializedGlob;
 import com.budgetview.session.serialization.UnsupportedDataVersion;
+import com.budgetview.shared.encryption.MD5PasswordBasedEncryptor;
 import com.budgetview.shared.encryption.PasswordBasedEncryptor;
 import com.budgetview.shared.utils.GlobSerializer;
 import com.budgetview.utils.Lang;
 import com.budgetview.utils.PicsouTestCase;
 import org.globsframework.metamodel.GlobType;
 import org.globsframework.metamodel.fields.IntegerField;
+import org.globsframework.model.utils.GlobBuilder;
 import org.globsframework.utils.collections.MapOfMaps;
 import org.globsframework.utils.serialization.SerializedByteArrayOutput;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 
 /** Contrôle des versions à la lecture : formats d'avant la 5.0 refusés, versions inconnues aussi. */
 public class DataVersionCheckTest extends PicsouTestCase {
@@ -140,6 +145,70 @@ public class DataVersionCheckTest extends PicsouTestCase {
     BackupService.Status status =
       service.restore(getClass().getResourceAsStream("/testbackups/upgrade_jar96_projects.budgetview"), null);
     assertEquals(BackupService.Status.TOO_OLD, status);
+  }
+
+  /** Formats encore lus, mais écrits en dernier par un jar d'avant la 5.0 : refusés d'après la version du jar. */
+  public void testDecryptRefusesDataWrittenBeforeJar155() throws Exception {
+    PasswordBasedEncryptor encryptor = passwordEncryptor("secret");
+    try {
+      EncryptToTransportDataAccess.decrypt(noIdUpdate(), versionInformation(154, encryptor), encryptor, model);
+      fail();
+    }
+    catch (UnsupportedDataVersion e) {
+      assertTrue(e.isTooOld());
+      assertEquals("jar version 154", e.getDetail());
+      assertEquals(Lang.get("data.load.error.tooOld"), e.getMessage());
+    }
+
+    assertEquals(1, EncryptToTransportDataAccess.decrypt(noIdUpdate(), versionInformation(155, encryptor),
+                                                         encryptor, model).size());
+    assertEquals(1, EncryptToTransportDataAccess.decrypt(noIdUpdate(), versionInformation(156, encryptor),
+                                                         encryptor, model).size());
+  }
+
+  /** Sauvegarde du jar 154 aux formats actuels : refusée sans rien écrire (pas de DataAccess). */
+  public void testRestoreOfBackupWrittenBeforeJar155() throws Exception {
+    char[] autoLogPassword = "autologUser".toCharArray();
+    File file = File.createTempFile("jar154", ".budgetview");
+    file.deleteOnExit();
+    ReadOnlyAccountDataManager.writeSnapshot(versionInformation(154, passwordEncryptor("autologUser")), file,
+                                             autoLogPassword, 154L, System.currentTimeMillis());
+
+    directory.add(PasswordBasedEncryptor.class, new FailingEncryptor());
+    BackupService service = new BackupService(null, directory, null, null, null);
+    try (InputStream stream = new FileInputStream(file)) {
+      assertEquals(BackupService.Status.TOO_OLD, service.restore(stream, null));
+    }
+  }
+
+  private static PasswordBasedEncryptor passwordEncryptor(String password) {
+    return new MD5PasswordBasedEncryptor(EncryptToTransportDataAccess.salt, password.toCharArray(),
+                                         EncryptToTransportDataAccess.count);
+  }
+
+  private static MapOfMaps<String, Integer, SerializedGlob> versionInformation(long jarVersion,
+                                                                            PasswordBasedEncryptor encryptor) {
+    GlobSerializer serializer = UserVersionInformation.TYPE.getProperty(SerializationManager.SERIALIZATION_PROPERTY);
+    byte[] bytes = serializer.serializeData(
+      GlobBuilder.init(UserVersionInformation.TYPE)
+        .set(UserVersionInformation.ID, UserVersionInformation.SINGLETON_ID)
+        .set(UserVersionInformation.CURRENT_SOFTWARE_VERSION, "4.0")
+        .set(UserVersionInformation.CURRENT_JAR_VERSION, jarVersion)
+        .set(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION, 7L)
+        .get());
+    MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
+    String name = UserVersionInformation.TYPE.getName();
+    data.put(name, UserVersionInformation.SINGLETON_ID,
+             new SerializedGlob(name, UserVersionInformation.SINGLETON_ID, serializer.getWriteVersion(),
+                                encryptor.encrypt(bytes)));
+    return data;
+  }
+
+  private static DataAccess.IdUpdater noIdUpdate() {
+    return new DataAccess.IdUpdater() {
+      public void update(IntegerField field, Integer lastAllocatedId) {
+      }
+    };
   }
 
   private void decrypt(MapOfMaps<String, Integer, SerializedGlob> data) {

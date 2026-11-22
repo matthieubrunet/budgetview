@@ -4,12 +4,19 @@ import com.budgetview.functests.checkers.*;
 import com.budgetview.functests.checkers.components.TimeViewChecker;
 import com.budgetview.functests.utils.OfxBuilder;
 import com.budgetview.functests.utils.StartUpFunctionalTestCase;
+import com.budgetview.client.http.EncryptToTransportDataAccess;
 import com.budgetview.desktop.Application;
 import com.budgetview.desktop.startup.components.SingleApplicationInstanceListener;
 import com.budgetview.model.TransactionType;
+import com.budgetview.model.UserVersionInformation;
 import com.budgetview.model.initial.DefaultSeriesFactory;
 import com.budgetview.persistence.direct.ReadOnlyAccountDataManager;
+import com.budgetview.session.serialization.SerializationManager;
 import com.budgetview.session.serialization.SerializedGlob;
+import com.budgetview.shared.encryption.MD5PasswordBasedEncryptor;
+import com.budgetview.shared.encryption.PasswordBasedEncryptor;
+import com.budgetview.shared.utils.GlobSerializer;
+import org.globsframework.model.utils.GlobBuilder;
 import org.globsframework.utils.collections.MapOfMaps;
 import org.junit.Test;
 import org.uispec4j.*;
@@ -243,6 +250,40 @@ public class LoginTest extends StartUpFunctionalTestCase {
     data.put("account", 3, new SerializedGlob("account", 3, 10, new byte[]{1, 2, 3}));
     File oldSnapshot = new File(userDir, "0000000000099999999.snapshot");
     ReadOnlyAccountDataManager.writeSnapshot(data, oldSnapshot, null, Application.JAR_VERSION, System.currentTimeMillis());
+
+    login.enterUserAndPassword("toto", "p4ssw0rd").clickEnter();
+    UISpecAssert.waitUntil(window.getTextBox("message").textContains("older than 5.0"), 10000);
+    login.checkErrorMessage("data.load.error.tooOld");
+
+    assertTrue(oldSnapshot.delete());
+    login.logExistingUser("toto", "p4ssw0rd");
+  }
+
+  /** Formats actuels, mais écrits en dernier par le jar 154 (avant la 5.0) : même refus, d'après la version du jar. */
+  @Test
+  public void testLoginRefusesDataWrittenBeforeJar155() throws Exception {
+    login.logNewUser("toto", "p4ssw0rd");
+    openNewLoginWindow(false);
+
+    File userDir = findUserDataDir(new File(getUrl()));
+    PasswordBasedEncryptor encryptor =
+      new MD5PasswordBasedEncryptor(EncryptToTransportDataAccess.salt, "p4ssw0rd".toCharArray(),
+                                    EncryptToTransportDataAccess.count);
+    GlobSerializer serializer = UserVersionInformation.TYPE.getProperty(SerializationManager.SERIALIZATION_PROPERTY);
+    byte[] bytes = serializer.serializeData(
+      GlobBuilder.init(UserVersionInformation.TYPE)
+        .set(UserVersionInformation.ID, UserVersionInformation.SINGLETON_ID)
+        .set(UserVersionInformation.CURRENT_SOFTWARE_VERSION, "4.0")
+        .set(UserVersionInformation.CURRENT_JAR_VERSION, 154L)
+        .set(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION, 7L)
+        .get());
+    String name = UserVersionInformation.TYPE.getName();
+    MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
+    data.put(name, UserVersionInformation.SINGLETON_ID,
+             new SerializedGlob(name, UserVersionInformation.SINGLETON_ID, serializer.getWriteVersion(),
+                                encryptor.encrypt(bytes)));
+    File oldSnapshot = new File(userDir, "0000000000099999999.snapshot");
+    ReadOnlyAccountDataManager.writeSnapshot(data, oldSnapshot, null, 154L, System.currentTimeMillis());
 
     login.enterUserAndPassword("toto", "p4ssw0rd").clickEnter();
     UISpecAssert.waitUntil(window.getTextBox("message").textContains("older than 5.0"), 10000);

@@ -8,6 +8,7 @@ import com.budgetview.client.exceptions.UserAlreadyExists;
 import com.budgetview.client.serialization.ChangeSetSerializerVisitor;
 import com.budgetview.client.serialization.GlobCollectionSerializer;
 import com.budgetview.client.serialization.SerializableDeltaGlobSerializer;
+import com.budgetview.model.UserVersionInformation;
 import com.budgetview.session.serialization.SerializationManager;
 import com.budgetview.session.serialization.SerializedDelta;
 import com.budgetview.session.serialization.SerializedGlob;
@@ -20,6 +21,7 @@ import org.globsframework.metamodel.GlobModel;
 import org.globsframework.metamodel.GlobType;
 import org.globsframework.metamodel.fields.IntegerField;
 import org.globsframework.model.ChangeSet;
+import org.globsframework.model.Glob;
 import org.globsframework.model.GlobList;
 import org.globsframework.model.GlobRepository;
 import org.globsframework.model.delta.MutableChangeSet;
@@ -420,7 +422,23 @@ public class EncryptToTransportDataAccess implements DataAccess {
       }
       idUpdater.update(field, maxId);
     }
+    checkJarVersion(result);
     return result;
+  }
+
+  /**
+   * Des données écrites avant la 5.0 peuvent n'avoir que des formats encore lus : c'est alors la version du jar qui
+   * les a écrites en dernier, chiffrée avec elles, qui les refuse. Données d'un nouvel utilisateur : pas de version.
+   */
+  static void checkJarVersion(GlobList globs) {
+    for (Glob glob : globs) {
+      if (glob.getType() == UserVersionInformation.TYPE) {
+        Long jarVersion = glob.get(UserVersionInformation.CURRENT_JAR_VERSION);
+        if (jarVersion != null && jarVersion < UserVersionInformation.OLDEST_READABLE_JAR_VERSION) {
+          throw unsupported(UnsupportedDataVersion.tooOld("jar version " + jarVersion));
+        }
+      }
+    }
   }
 
   /**

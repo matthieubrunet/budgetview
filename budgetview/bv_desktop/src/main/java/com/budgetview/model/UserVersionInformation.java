@@ -18,6 +18,9 @@ import org.globsframework.utils.serialization.SerializedOutput;
 public class UserVersionInformation {
 
   public static final Integer SINGLETON_ID = 0;
+
+  /** Jar de la 5.0 (2017-10-29) : les données écrites par un jar plus ancien sont refusées à la lecture. */
+  public static final long OLDEST_READABLE_JAR_VERSION = 155;
   public static org.globsframework.model.Key KEY;
 
   public static GlobType TYPE;
