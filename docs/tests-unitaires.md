@@ -209,6 +209,23 @@ Méthode de sonde utilisée : la classe de test elle-même, écrite d'abord avec
 valeurs, lancée par `-Dtest`, puis convertie en assertions. Plus rapide que le `main` de « Refaire la sonde » pour du code
 qui exige le dépôt monté par `AllTriggersTestCase`.
 
+### Migration des données (`UpgradeTrigger`, migration 4.0, sérialiseurs)
+
+**Mesure du 2026-11-22** (rapport JaCoCo du lot A), d'où le découpage en F3a, F3b, F3c :
+
+| Partie | Classes | Couverture (branches) | Tests qui l'exercent |
+|---|---|---|---|
+| Aiguillage et étapes par version | `UpgradeTrigger` (598 lignes) | 45/168 : seules les étapes des jars ≥ 96 tournent, 13 méthodes sur 24 jamais appelées | `functests/upgrade` (3 classes, 16 sauvegardes des jars 96 à 141) |
+| Relecture des banques | `UpgradeService`, `ConfigUpgradeTrigger` | 0/8, 6/10 | aucune version de configuration ancienne dans les tests |
+| Migration 4.0 (jar < 142) | `ProjectUpgradeV40` (416), `SeriesUpgradeV40` (316), `DeferredAccountUpgradeV40`, `SeriesErrorsUpgrade` | 63/74, 68/90, 3/4, 9/18 | `ProjectUpgradeTest`, `SeriesUpgradeTest`, `DeferredAccountUpgradeTest` |
+| Format des données | 38 sérialiseurs (`deserializeDataV1`… dans les classes du modèle) | 106/356, 1 346 lignes sur 3 501 | lecture des sauvegardes de test ; les anciennes versions de chaque type, presque jamais |
+| Import JSON | `JsonImporter` (180) | 0/32 | aucun (`JsonImporterTest` supprimé en audit 5a) |
+
+À savoir avant d'y toucher : `Application.JAR_VERSION` est resté à **156**, celui de la 5.01. Les données de la 5.01
+ne passent donc par aucune étape (`globsReset` s'arrête dès que les versions sont égales), et une future migration
+de la 6.x devra monter `JAR_VERSION`. Les défauts de la migration ne touchent que la restauration d'une ancienne
+sauvegarde (« Fichier → Restaurer une sauvegarde ») : des données migrées autrefois l'ont été par le même code.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -322,7 +339,18 @@ Décisions du 2026-11-21 :
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`.
 - [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).
-- [ ] **F3. Migration des données** (`model/upgrade`), et import JSON.
+- [ ] **F3. Migration des données** (`model/upgrade`), et import JSON. Découpé le 2026-11-22 après mesure (voir
+  « Migration des données ») :
+  - [ ] **F3a. Aiguillage et étapes de `UpgradeTrigger`** hors migration 4.0 : version du jar, étapes communes,
+    étapes des jars 9 à 141, relecture des banques (`UpgradeService`, `ConfigUpgradeTrigger`). Tests écrits le
+    2026-11-22 (`UpgradeTriggerTest`), deux défauts soupçonnés en attente de décision.
+  - [ ] **F3b. Migration 4.0** (jar < 142) : `ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`,
+    `SeriesErrorsUpgrade.fixMissingGroups` ; y reprendre `ProjectUpgradeTest.disabled_testProjectsWithVariousTranferItemsFromJar125`
+    et l'instable `SeriesUpgradeTest`.
+  - [ ] **F3c. Format des données** : les 38 sérialiseurs versionnés (`deserializeDataV…`), relecture des anciennes
+    versions, non-régression sur une copie de la sauvegarde de la 5.01.
+  - Import JSON (`JsonImporter`) : pas de test. Il ne lit que les relevés de la synchro Budgea, coupée, et rejette
+    tout fichier sans compte venu de la synchro (décision de l'audit 1b, « garder sans test » ; audit 5a).
 
 ## Refaire la sonde
 
