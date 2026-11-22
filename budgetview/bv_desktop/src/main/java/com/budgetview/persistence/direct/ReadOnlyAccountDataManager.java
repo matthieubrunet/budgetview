@@ -4,6 +4,7 @@ import com.budgetview.client.serialization.GlobCollectionSerializer;
 import com.budgetview.session.serialization.SerializedDelta;
 import com.budgetview.session.serialization.SerializedDeltaState;
 import com.budgetview.session.serialization.SerializedGlob;
+import com.budgetview.session.serialization.UnsupportedDataVersion;
 import org.globsframework.utils.collections.MapOfMaps;
 import org.globsframework.utils.collections.MultiMap;
 import org.globsframework.utils.serialization.SerializedInput;
@@ -50,6 +51,7 @@ public class ReadOnlyAccountDataManager {
       if ("5".equals(version)){
         return readVersion5(serializedInput, globs);
       }
+      throw UnsupportedDataVersion.unknown("snapshot header " + version);
     }
     finally {
       if (inputStream != null) {
@@ -60,7 +62,6 @@ public class ReadOnlyAccountDataManager {
         }
       }
     }
-    return null;
   }
 
   private static void readVersion2(SerializedInput serializedInput,

@@ -1,6 +1,7 @@
 package com.budgetview.functests.importexport;
 
 import com.budgetview.functests.checkers.LoginChecker;
+import com.budgetview.functests.checkers.MessageDialogChecker;
 import com.budgetview.functests.checkers.MessageFileDialogChecker;
 import com.budgetview.functests.checkers.PasswordDialogChecker;
 import com.budgetview.functests.checkers.utils.ConfirmationHandler;
@@ -316,6 +317,36 @@ public class BackupRestoreTest extends LoggedInFunctionalTestCase {
         }
       })
       .run();
+  }
+
+  /** Sauvegarde du jar 96 (2014) : refusée avec un message clair, données en cours intactes. */
+  @Test
+  public void testRestoreBackupOlderThan50IsRefused() throws Exception {
+    OfxBuilder.init(this)
+      .addTransaction("2008/08/26", 1000, "Company")
+      .load();
+
+    final String filePath = Files.copyResourceToTmpFile(this, "/testbackups/upgrade_jar96_projects.budgetview");
+
+    WindowInterceptor
+      .init(operations.getRestoreTrigger())
+      .process(FileChooserHandler.init().select(filePath))
+      .process(new WindowHandler() {
+        public Trigger process(Window window) throws Exception {
+          MessageDialogChecker dialog = new MessageDialogChecker(window);
+          dialog.checkErrorMessageContains("This backup was made by a version of BudgetView older than 5.0");
+          dialog.checkErrorMessageContains("Open it with BudgetView 5.01");
+          return dialog.triggerClose();
+        }
+      })
+      .run();
+
+    views.selectData();
+    timeline.selectAll();
+    transactions
+      .initContent()
+      .add("26/08/2008", TransactionType.VIREMENT, "Company", "", 1000.00)
+      .check();
   }
 
   @Test

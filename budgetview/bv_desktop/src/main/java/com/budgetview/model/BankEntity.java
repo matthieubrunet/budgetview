@@ -76,6 +76,11 @@ public class BankEntity {
       return 3;
     }
 
+    /** V2 : version écrite jusqu'à la 6.0.1 (voir deserializeDataV2). */
+    public boolean canRead(int version) {
+      return version == 3 || version == 2;
+    }
+
     public boolean shouldBeSaved(GlobRepository repository, FieldValues fieldValues) {
       Glob glob = repository.find(org.globsframework.model.Key.create(Bank.TYPE, fieldValues.get(BANK)));
       if (glob != null){

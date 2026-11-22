@@ -11,6 +11,7 @@ import com.budgetview.model.CurrentMonth;
 import com.budgetview.model.User;
 import com.budgetview.persistence.direct.ReadOnlyAccountDataManager;
 import com.budgetview.session.serialization.SerializedGlob;
+import com.budgetview.session.serialization.UnsupportedDataVersion;
 import com.budgetview.shared.encryption.MD5PasswordBasedEncryptor;
 import com.budgetview.shared.encryption.PasswordBasedEncryptor;
 import com.budgetview.triggers.AddOnTrigger;
@@ -45,7 +46,10 @@ public class BackupService {
   private List<Trigger> postRestoreTriggers = new ArrayList<Trigger>();
 
   public enum Status {
+    /** Sauvegarde d'une version plus récente, ou d'un format inconnu */
     BAD_VERSION,
+    /** Sauvegarde d'une version antérieure à la 5.0 */
+    TOO_OLD,
     OK,
     DECRYPT_FAILED
   }
@@ -84,7 +88,17 @@ public class BackupService {
   public Status restore(InputStream stream, char[] password) throws InvalidData {
     MapOfMaps<String, Integer, SerializedGlob> serverData =
       new MapOfMaps<String, Integer, SerializedGlob>();
-    ReadOnlyAccountDataManager.SnapshotInfo snapshotInfo = ReadOnlyAccountDataManager.readSnapshot(serverData, stream);
+    ReadOnlyAccountDataManager.SnapshotInfo snapshotInfo;
+    try {
+      snapshotInfo = ReadOnlyAccountDataManager.readSnapshot(serverData, stream);
+    }
+    catch (UnsupportedDataVersion e) {
+      if (!e.isTooOld()) {
+        throw e; // en-tête inconnu : fichier qui n'est pas une sauvegarde, signalé comme tel
+      }
+      Log.write("[Backup/Restore] Unsupported backup: " + e);
+      return Status.TOO_OLD;
+    }
     if (snapshotInfo.version > Application.JAR_VERSION) {
       return Status.BAD_VERSION;
     }
@@ -111,6 +125,9 @@ public class BackupService {
         public void update(IntegerField field, Integer lastAllocatedId) {
         }
       }, serverData, readPasswordBasedEncryptor, globModel);
+    }
+    catch (UnsupportedDataVersion e) {
+      return e.isTooOld() ? Status.TOO_OLD : Status.BAD_VERSION;
     }
     catch (Exception e) {
       Log.write("[Backup/Restore] Error during restore", e);

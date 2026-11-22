@@ -8,6 +8,9 @@ import com.budgetview.desktop.Application;
 import com.budgetview.desktop.startup.components.SingleApplicationInstanceListener;
 import com.budgetview.model.TransactionType;
 import com.budgetview.model.initial.DefaultSeriesFactory;
+import com.budgetview.persistence.direct.ReadOnlyAccountDataManager;
+import com.budgetview.session.serialization.SerializedGlob;
+import org.globsframework.utils.collections.MapOfMaps;
 import org.junit.Test;
 import org.uispec4j.*;
 import org.uispec4j.assertion.UISpecAssert;
@@ -15,6 +18,11 @@ import org.uispec4j.interception.WindowHandler;
 import org.uispec4j.interception.WindowInterceptor;
 
 import javax.swing.*;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 public class LoginTest extends StartUpFunctionalTestCase {
 
@@ -220,6 +228,39 @@ public class LoginTest extends StartUpFunctionalTestCase {
       .checkNoErrorDisplayed()
       .loginAndSkipSla()
       .waitForApplicationToLoad();
+  }
+
+  /** Données d'un format antérieur à la 5.0 : message clair, rien de modifié, retour à l'écran de connexion. */
+  @Test
+  public void testLoginRefusesDataOlderThan50() throws Exception {
+    login.logNewUser("toto", "p4ssw0rd");
+    openNewLoginWindow(false);
+
+    // Snapshot plus récent que les autres, avec un compte au format V10 (jar 96) : la version, en clair,
+    // suffit au refus, avant tout déchiffrement.
+    File userDir = findUserDataDir(new File(getUrl()));
+    MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
+    data.put("account", 3, new SerializedGlob("account", 3, 10, new byte[]{1, 2, 3}));
+    File oldSnapshot = new File(userDir, "0000000000099999999.snapshot");
+    ReadOnlyAccountDataManager.writeSnapshot(data, oldSnapshot, null, Application.JAR_VERSION, System.currentTimeMillis());
+
+    login.enterUserAndPassword("toto", "p4ssw0rd").clickEnter();
+    UISpecAssert.waitUntil(window.getTextBox("message").textContains("older than 5.0"), 10000);
+    login.checkErrorMessage("data.load.error.tooOld");
+
+    assertTrue(oldSnapshot.delete());
+    login.logExistingUser("toto", "p4ssw0rd");
+  }
+
+  /** Dossier de l'utilisateur qui vient d'écrire : d'autres tests peuvent avoir laissé les leurs. */
+  private static File findUserDataDir(File root) throws IOException {
+    try (Stream<Path> paths = java.nio.file.Files.walk(root.toPath())) {
+      return paths.filter(p -> p.getFileName().toString().matches("[0-9]+\\.(snapshot|journal)"))
+        .filter(p -> p.getParent().getFileName().toString().matches("[0-9]+"))
+        .max(Comparator.comparingLong(p -> p.toFile().lastModified()))
+        .map(p -> p.getParent().toFile())
+        .orElseThrow(() -> new AssertionError("no user data in " + root));
+    }
   }
 
   @Test

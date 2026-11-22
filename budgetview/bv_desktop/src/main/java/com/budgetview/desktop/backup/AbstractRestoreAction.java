@@ -37,6 +37,11 @@ public abstract class AbstractRestoreAction extends AbstractBackupRestoreAction 
           MessageDialog.show("restore.error.title", MessageType.ERROR, frame, directory, "restore.bad.version");
           return;
         }
+        if (completed == BackupService.Status.TOO_OLD) {
+          MessageDialog.show("restore.error.title", MessageType.ERROR, frame, directory, "restore.too.old");
+          restoreMonthSelection(currentSelection);
+          return;
+        }
         if (completed == BackupService.Status.OK) {
           resetUndoRedo();
           selectCurrentMonth();

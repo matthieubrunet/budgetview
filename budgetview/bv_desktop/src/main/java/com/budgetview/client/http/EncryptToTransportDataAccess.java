@@ -11,6 +11,7 @@ import com.budgetview.client.serialization.SerializableDeltaGlobSerializer;
 import com.budgetview.session.serialization.SerializationManager;
 import com.budgetview.session.serialization.SerializedDelta;
 import com.budgetview.session.serialization.SerializedGlob;
+import com.budgetview.session.serialization.UnsupportedDataVersion;
 import com.budgetview.shared.encryption.MD5PasswordBasedEncryptor;
 import com.budgetview.shared.encryption.PasswordBasedEncryptor;
 import com.budgetview.shared.encryption.RedirectPasswordBasedEncryptor;
@@ -26,7 +27,9 @@ import org.globsframework.model.utils.GlobBuilder;
 import org.globsframework.utils.collections.MapOfMaps;
 import org.globsframework.utils.collections.MultiMap;
 import org.globsframework.utils.directory.Directory;
+import org.globsframework.utils.Log;
 import org.globsframework.utils.exceptions.InvalidState;
+import org.globsframework.utils.exceptions.ItemNotFound;
 import org.globsframework.utils.exceptions.UnexpectedApplicationState;
 import org.globsframework.utils.serialization.SerializedByteArrayOutput;
 import org.globsframework.utils.serialization.SerializedInput;
@@ -370,7 +373,13 @@ public class EncryptToTransportDataAccess implements DataAccess {
     GlobList result = new GlobList(data.size());
 
     for (String globTypeName : data.keys()) {
-      GlobType globType = getGlobType(globModel, globTypeName);
+      GlobType globType;
+      try {
+        globType = getGlobType(globModel, globTypeName);
+      }
+      catch (ItemNotFound e) {
+        throw unsupported(UnsupportedDataVersion.unknown("unknown type " + globTypeName));
+      }
       GlobSerializer globSerializer =
         globType.getProperty(SerializationManager.SERIALIZATION_PROPERTY, null);
       if (globSerializer == null) {
@@ -386,6 +395,7 @@ public class EncryptToTransportDataAccess implements DataAccess {
         id = globEntry.getKey();
         GlobBuilder globBuilder = GlobBuilder.init(globType).setValue(field, id);
         SerializedGlob globData = globEntry.getValue();
+        checkVersion(globType, globSerializer, globData.getVersion());
         try {
           globSerializer.deserializeData(globData.getVersion(),
                                          passwordBasedEncryptor.decrypt(globData.getData()), id, globBuilder
@@ -405,6 +415,26 @@ public class EncryptToTransportDataAccess implements DataAccess {
       idUpdater.update(field, maxId);
     }
     return result;
+  }
+
+  /**
+   * Chaque enregistrement porte en clair la version de son format. Seules sont lues celles que le sérialiseur
+   * déclare ; plus ancienne, elle vient d'une version antérieure à la 5.0 ; plus récente, d'une version inconnue.
+   */
+  static void checkVersion(GlobType globType, GlobSerializer globSerializer, int version) {
+    if (globSerializer.canRead(version)) {
+      return;
+    }
+    String detail = globType.getName() + " version " + version + " (written: " + globSerializer.getWriteVersion() + ")";
+    if (version < globSerializer.getWriteVersion()) {
+      throw unsupported(UnsupportedDataVersion.tooOld(detail));
+    }
+    throw unsupported(UnsupportedDataVersion.unknown(detail));
+  }
+
+  private static UnsupportedDataVersion unsupported(UnsupportedDataVersion e) {
+    Log.write("[Persistence] Unsupported data: " + e);
+    return e;
   }
 
   public static GlobType getGlobType(GlobModel globModel, String globTypeName) {

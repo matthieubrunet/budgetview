@@ -452,8 +452,9 @@ public class MainWindow implements WindowManager {
       catch (final InvalidState e) {
         SwingUtilities.invokeLater(new Runnable() {
           public void run() {
-            dataLoadingDisplay.showErrorText(e.getMessage());
+            // logout() d'abord : il vide les champs de l'écran de connexion, ce qui efface le message
             logout();
+            dataLoadingDisplay.showErrorText(e.getMessage());
           }
         });
         e.printStackTrace();

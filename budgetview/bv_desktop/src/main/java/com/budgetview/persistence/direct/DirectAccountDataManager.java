@@ -6,6 +6,7 @@ import com.budgetview.desktop.Application;
 import com.budgetview.persistence.prevayler.AccountDataManager;
 import com.budgetview.session.serialization.SerializedDelta;
 import com.budgetview.session.serialization.SerializedGlob;
+import com.budgetview.session.serialization.UnsupportedDataVersion;
 import com.budgetview.utils.Lang;
 import org.globsframework.utils.Dates;
 import org.globsframework.utils.Files;
@@ -322,6 +323,10 @@ public class DirectAccountDataManager implements AccountDataManager {
                                            snapshotInfo.version, file.getName()));
       }
       catch (FileNotFoundException e) {
+      }
+      catch (UnsupportedDataVersion e) {
+        // Vieux snapshot resté dans le dossier : il n'est pas proposé, les autres restent restaurables
+        Log.write("[Persistence] Snapshot ignored, " + file.getName() + ": " + e);
       }
     }
     return snapshotInfos;

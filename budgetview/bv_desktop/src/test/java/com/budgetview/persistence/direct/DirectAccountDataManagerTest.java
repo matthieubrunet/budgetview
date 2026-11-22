@@ -14,9 +14,11 @@ import org.globsframework.utils.serialization.SerializedByteArrayOutput;
 import org.globsframework.utils.serialization.SerializedInputOutputFactory;
 import org.globsframework.utils.serialization.SerializedOutput;
 import org.prevayler.implementation.PrevaylerDirectory;
+import com.budgetview.persistence.prevayler.AccountDataManager;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.util.List;
 
 public class DirectAccountDataManagerTest extends TestCase {
   private static final String PATH = "tmp/test_prevayler_direct";
@@ -101,6 +103,23 @@ public class DirectAccountDataManagerTest extends TestCase {
                               new File(pathForUser).list());
     directAccountDataManager.close();
     continueWriting(pathForUser);
+  }
+
+  /** Un snapshot illisible (en-tête inconnu) n'est pas proposé à la restauration, les autres si. */
+  public void testSnapshotInfosSkipUnreadableSnapshot() throws Exception {
+    directAccountDataManager = new DirectAccountDataManager(PATH, false);
+    Integer userId = 123;
+    File userDir = new File(PATH + "/" + userId);
+    userDir.mkdirs();
+    ReadOnlyAccountDataManager.writeSnapshot(new MapOfMaps<String, Integer, SerializedGlob>(),
+                                             new File(userDir, "0000000000000000002.snapshot"), null, 156, 1000L);
+    SerializedByteArrayOutput unknown = new SerializedByteArrayOutput();
+    unknown.getOutput().writeJavaString("9");
+    java.nio.file.Files.write(new File(userDir, "0000000000000000003.snapshot").toPath(), unknown.toByteArray());
+
+    List<AccountDataManager.SnapshotInfo> infos = directAccountDataManager.getSnapshotInfos(userId);
+    assertEquals(1, infos.size());
+    assertEquals("0000000000000000002.snapshot", infos.get(0).fileName);
   }
 
   public void testTakeSnapshotVersionIfNoJournal() throws Exception {

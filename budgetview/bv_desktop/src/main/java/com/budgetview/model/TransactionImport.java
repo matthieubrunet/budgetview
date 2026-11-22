@@ -53,6 +53,11 @@ public class TransactionImport {
       return 5;
     }
 
+    /** V4 gardée : des imports faits avant la 5.0 la portent encore (relevé du 2026-11-22). */
+    public boolean canRead(int version) {
+      return version == 5 || version == 4;
+    }
+
     public boolean shouldBeSaved(GlobRepository repository, FieldValues fieldValues) {
       return true;
     }

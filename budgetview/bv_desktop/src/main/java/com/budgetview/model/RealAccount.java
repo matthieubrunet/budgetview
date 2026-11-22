@@ -195,6 +195,11 @@ public class RealAccount {
       return 5;
     }
 
+    /** V2 gardée : des comptes écrits avant la 5.0 et jamais modifiés depuis la portent encore (relevé du 2026-11-22). */
+    public boolean canRead(int version) {
+      return version == 5 || version == 2;
+    }
+
     public boolean shouldBeSaved(GlobRepository repository, FieldValues fieldValues) {
       return true;
     }
