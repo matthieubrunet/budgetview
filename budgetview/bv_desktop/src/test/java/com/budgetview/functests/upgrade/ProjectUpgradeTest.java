@@ -185,7 +185,15 @@ public class ProjectUpgradeTest extends LoggedInFunctionalTestCase {
   }
 
   @Test
-  // Désactivé (JUnit 3 : renommé pour ne plus commencer par "test") — mis de côté durablement (2026-11-15) : après migration d'une base du jar 125, une opération finit sur le compte de synthèse « Main accounts », sans enveloppe, contrairement à l'aide v3_14b_maj.html. Voir docs/etat-des-tests.md.
+  // Désactivé (JUnit 3 : renommé pour ne plus commencer par "test"), décision de Matthieu (2026-11-22, lot F3b) :
+  // - l'attente a été recopiée du test 125→139 ci-dessous (commit 208dfc0c9, janvier 2015) : les deux opérations
+  //   « COURANT > EPARGNE » du 01/04 n'existent pas dans les données du jar 125 : elles venaient de la génération
+  //   automatique d'opérations par les enveloppes de virement, que ce même commit a supprimée ;
+  // - avant 2015, une opération sur un compte non importé recevait une contrepartie automatique (MIRROR, désignée
+  //   par NOT_IMPORTED_TRANSACTION), ici sur le compte de synthèse « Main accounts ». La migration les garde
+  //   volontairement : quand un seul côté avait été saisi, la contrepartie est la seule trace sur l'autre compte.
+  //   Elles restent non catégorisées (« DE COURANT » -50 sur « Main accounts », « VERS EPARGNE » +50 sur Epargne).
+  // Voir docs/etat-des-tests.md et docs/tests-unitaires.md (« Migration des données »).
   public void disabled_testProjectsWithVariousTranferItemsFromJar125() throws Exception {
     operations.restoreWithPassword(Files.copyResourceToTmpFile(this, "/testbackups/upgrade_jar125_projets_multi_transfers.budgetview"), "pwd");
     addOns.activateProjects();

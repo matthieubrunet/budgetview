@@ -261,6 +261,48 @@ Apprentissages du lot :
 - Une nouvelle migration de la 6.x devra monter `JAR_VERSION` (156, celui de la 5.01) ; une nouvelle version des
   règles de banques, `BANK_CONFIG_VERSION` seul suffit désormais.
 
+**Lot F3b fait le 2026-11-22** : `UpgradeV40Test` (16 tests) sur `ProjectUpgradeV40`, `SeriesUpgradeV40`,
+`DeferredAccountUpgradeV40` et `SeriesErrorsUpgrade.fixMissingGroups`, sur une base `UpgradeTestCase` extraite de
+`UpgradeTriggerTest` (snapshot, edit, restore). L'ancien modèle est construit à la main (`GlobBuilder`) : un projet
+avait une enveloppe unique (`Project.SERIES`) et une sous-enveloppe par dépense (`ProjectItem.SUB_SERIES`) ; la 3.14
+(jars 125 à 141) avait déjà donné à chaque élément son enveloppe et un compte ; un virement d'épargne était une paire
+de séries aux mêmes comptes de départ et d'arrivée, l'un pouvant être le compte de synthèse (-1, « les comptes
+courants »). Branches jamais prises par les sauvegardes de test désormais couvertes : aucun compte courant, plusieurs
+comptes des deux côtés, opération et miroir dans la même série, montant prévu de signe incohérent, renumérotation des
+éléments, groupes disparus.
+
+Sans défaut : dépenses de projet et enveloppes passées sur l'ensemble des comptes courants (règle de la 4.0, qui
+remplace celle de la 3.14, `versions/v3_14b_maj.html`) ; opérations du projet lui-même rangées dans un élément
+« Other » à 0 ; virement de projet sur plusieurs comptes courants dupliqué par compte, montant partagé ; virement
+entre livrets gardé ; virement d'épargne sur plusieurs comptes courants partagé en « Nom (Compte) », supprimé s'il
+touche plusieurs comptes des deux côtés ou s'il n'y a aucun compte courant (message) ; opérations d'une carte à débit
+différé passées sur le compte débité, la carte restant compte d'origine ; groupe disparu remplacé par celui du projet
+pour une dépense, retiré sinon.
+
+| Constat | Suite donnée |
+|---|---|
+| Éléments de projet de la 3.14 : seul le premier (dans l'ordre du dépôt) passait sur les comptes courants, les autres gardaient leur compte alors que leur enveloppe passait sur tous ; un élément à sous-enveloppe venu après n'était pas migré (opérations envoyées dans « Other »). `return` au lieu de `continue` | **corrigé** (`acf677aa8`), décision de Matthieu ; cas mêlé figé une fois l'ordre sans effet |
+| Virement d'épargne sans opération : sens, et montants prévus, inversés selon la série tirée en premier. `isSeries1Debit` comparait les comptes de la seconde série à la mauvaise cible. Cause de l'instabilité de `SeriesUpgradeTest.testNoMessages…` | **corrigé** (`4d021d905`), décision de Matthieu ; test fonctionnel réactivé, vert seul et dans sa classe |
+| Élément « Other » sur plusieurs mois : un mois de moins que ses montants mensuels (`ClosedMonthRange.length()` ne compte pas le dernier mois), projet fini avant sa dernière opération | **corrigé** (`734be1f73`), décision de Matthieu |
+| `ProjectUpgradeTest` du jar 125 : attente recopiée du test 125→139 (opérations « COURANT > EPARGNE » absentes des données), et contreparties automatiques d'avant 2015 (`MIRROR`, `NOT_IMPORTED_TRANSACTION`) restées non catégorisées, dont une sur « Main accounts » | gardé désactivé, décision de Matthieu : les contreparties sont gardées volontairement, seule trace sur l'autre compte quand un seul côté avait été saisi |
+| Chaque paire de séries d'un virement de projet recréé est créée deux fois (`createTransferItem`, puis `ProjectTransferToSeriesTrigger`) ; la première reste sans élément ni budget | figé : invisible dans la catégorisation et la vue Budget |
+| Message « plusieurs comptes courants » pour un virement supprimé qui touche aussi plusieurs livrets | figé |
+
+Suites complètes de `bv_desktop` : 1 120 tests verts avant le lot, 1 137 verts après les tests et les corrections (2 min 53).
+
+Apprentissages du lot :
+- **L'ordre de `getAll` vient du hash d'identité du `GlobType`** (`SingleFieldKey.hashCode`) : constant pour une même
+  séquence d'exécution, il change avec le sous-ensemble de tests lancé. Un test sensible à l'ordre se vérifie lancé
+  seul (`-Dtest=Classe#méthode`) et dans sa classe : deux assertions de ce lot ne passaient que dans l'une des deux
+  configurations. Une « instabilité » d'un test de migration peut donc être un défaut de l'application.
+- **Sonde sur une vraie sauvegarde, sans IHM** : `AppCore.init(…).complete()`, puis `BackupService.restore(flux, mot
+  de passe)`, en remplaçant par réflexion le champ `upgradeTrigger` par une sous-classe qui affiche les données avant
+  et après `globsReset`. Fixer d'abord `budgetview.data.path` et `budgetview.data.in.memory=true` : sans cela
+  `AppPaths` désigne les vraies données.
+- Les opérations décatégorisées par `ProjectUpgradeV40` (virement entre livrets) ne sont rebranchées qu'au
+  post-traitement : pour `SeriesUpgradeV40`, qui passe entre les deux, la série est sans opération.
+- `Glob.toString()` n'affiche que la clé : pour une sonde, parcourir `getType().getFields()`.
+
 ### Dates (`Month`)
 
 Aucun défaut sur les usages normaux (années bissextiles, passage d'année, changement d'heure
@@ -379,9 +421,10 @@ Décisions du 2026-11-21 :
   - [x] **F3a. Aiguillage et étapes de `UpgradeTrigger`** hors migration 4.0 : version du jar, étapes communes,
     étapes des jars 9 à 141, relecture des banques (`UpgradeService`, `ConfigUpgradeTrigger`). Fait le 2026-11-22
     (« Migration des données ») : deux défauts corrigés.
-  - [ ] **F3b. Migration 4.0** (jar < 142) : `ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`,
+  - [x] **F3b. Migration 4.0** (jar < 142) : `ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`,
     `SeriesErrorsUpgrade.fixMissingGroups` ; y reprendre `ProjectUpgradeTest.disabled_testProjectsWithVariousTranferItemsFromJar125`
-    et l'instable `SeriesUpgradeTest`.
+    et l'instable `SeriesUpgradeTest`. Fait le 2026-11-22 (« Migration des données ») : trois défauts corrigés,
+    `SeriesUpgradeTest` réactivé, test du jar 125 gardé désactivé.
   - [ ] **F3c. Format des données** : les 38 sérialiseurs versionnés (`deserializeDataV…`), relecture des anciennes
     versions, non-régression sur une copie de la sauvegarde de la 5.01.
   - Import JSON (`JsonImporter`) : pas de test. Il ne lit que les relevés de la synchro Budgea, coupée, et rejette
