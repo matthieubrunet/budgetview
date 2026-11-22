@@ -7,6 +7,7 @@ import com.budgetview.functests.utils.StartUpFunctionalTestCase;
 import com.budgetview.client.http.EncryptToTransportDataAccess;
 import com.budgetview.desktop.Application;
 import com.budgetview.desktop.startup.components.SingleApplicationInstanceListener;
+import com.budgetview.model.Notes;
 import com.budgetview.model.TransactionType;
 import com.budgetview.model.UserVersionInformation;
 import com.budgetview.model.initial.DefaultSeriesFactory;
@@ -16,6 +17,8 @@ import com.budgetview.session.serialization.SerializedGlob;
 import com.budgetview.shared.encryption.MD5PasswordBasedEncryptor;
 import com.budgetview.shared.encryption.PasswordBasedEncryptor;
 import com.budgetview.shared.utils.GlobSerializer;
+import com.budgetview.utils.Lang;
+import org.globsframework.model.Glob;
 import org.globsframework.model.utils.GlobBuilder;
 import org.globsframework.utils.collections.MapOfMaps;
 import org.junit.Test;
@@ -265,25 +268,13 @@ public class LoginTest extends StartUpFunctionalTestCase {
     login.logNewUser("toto", "p4ssw0rd");
     openNewLoginWindow(false);
 
-    File userDir = findUserDataDir(new File(getUrl()));
-    PasswordBasedEncryptor encryptor =
-      new MD5PasswordBasedEncryptor(EncryptToTransportDataAccess.salt, "p4ssw0rd".toCharArray(),
-                                    EncryptToTransportDataAccess.count);
-    GlobSerializer serializer = UserVersionInformation.TYPE.getProperty(SerializationManager.SERIALIZATION_PROPERTY);
-    byte[] bytes = serializer.serializeData(
-      GlobBuilder.init(UserVersionInformation.TYPE)
-        .set(UserVersionInformation.ID, UserVersionInformation.SINGLETON_ID)
-        .set(UserVersionInformation.CURRENT_SOFTWARE_VERSION, "4.0")
-        .set(UserVersionInformation.CURRENT_JAR_VERSION, 154L)
-        .set(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION, 7L)
-        .get());
-    String name = UserVersionInformation.TYPE.getName();
-    MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
-    data.put(name, UserVersionInformation.SINGLETON_ID,
-             new SerializedGlob(name, UserVersionInformation.SINGLETON_ID, serializer.getWriteVersion(),
-                                encryptor.encrypt(bytes)));
-    File oldSnapshot = new File(userDir, "0000000000099999999.snapshot");
-    ReadOnlyAccountDataManager.writeSnapshot(data, oldSnapshot, null, 154L, System.currentTimeMillis());
+    File oldSnapshot = writeLatestSnapshot("p4ssw0rd",
+                                           GlobBuilder.init(UserVersionInformation.TYPE)
+                                             .set(UserVersionInformation.ID, UserVersionInformation.SINGLETON_ID)
+                                             .set(UserVersionInformation.CURRENT_SOFTWARE_VERSION, "4.0")
+                                             .set(UserVersionInformation.CURRENT_JAR_VERSION, 154L)
+                                             .set(UserVersionInformation.CURRENT_BANK_CONFIG_VERSION, 7L)
+                                             .get());
 
     login.enterUserAndPassword("toto", "p4ssw0rd").clickEnter();
     UISpecAssert.waitUntil(window.getTextBox("message").textContains("older than 5.0"), 10000);
@@ -291,6 +282,47 @@ public class LoginTest extends StartUpFunctionalTestCase {
 
     assertTrue(oldSnapshot.delete());
     login.logExistingUser("toto", "p4ssw0rd");
+  }
+
+  /**
+   * Échec du chargement après la connexion (PicsouInit.PreLoadData.load) : ici, données sans informations de version.
+   * Le message reste affiché sur l'écran de connexion ; logout() l'effaçait aussitôt.
+   */
+  @Test
+  public void testDataLoadFailureMessageStaysOnTheLoginScreen() throws Exception {
+    login.logNewUser("toto", "p4ssw0rd");
+    openNewLoginWindow(false);
+
+    File brokenSnapshot = writeLatestSnapshot("p4ssw0rd",
+                                              GlobBuilder.init(Notes.TYPE)
+                                                .set(Notes.ID, Notes.SINGLETON_ID)
+                                                .set(Notes.TEXT, "notes")
+                                                .get());
+
+    login.enterUserAndPassword("toto", "p4ssw0rd");
+    // DataCheckingService signale d'abord l'erreur de chargement
+    MessageAndDetailsDialogChecker.init(window.getButton(Lang.get("login.enter")).triggerClick()).close();
+    UISpecAssert.waitUntil(window.getTextBox("message").textContains(Lang.get("login.data.load.fail")), 10000);
+    login.checkErrorMessage("login.data.load.fail");
+
+    assertTrue(brokenSnapshot.delete());
+    login.logExistingUser("toto", "p4ssw0rd");
+  }
+
+  /** Snapshot plus récent que ceux de l'utilisateur qui vient d'écrire, avec ce seul enregistrement. */
+  private File writeLatestSnapshot(String password, Glob glob) throws IOException {
+    File userDir = findUserDataDir(new File(getUrl()));
+    PasswordBasedEncryptor encryptor =
+      new MD5PasswordBasedEncryptor(EncryptToTransportDataAccess.salt, password.toCharArray(),
+                                    EncryptToTransportDataAccess.count);
+    GlobSerializer serializer = glob.getType().getProperty(SerializationManager.SERIALIZATION_PROPERTY);
+    String name = glob.getType().getName();
+    MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
+    data.put(name, 0, new SerializedGlob(name, 0, serializer.getWriteVersion(),
+                                         encryptor.encrypt(serializer.serializeData(glob))));
+    File snapshot = new File(userDir, "0000000000099999999.snapshot");
+    ReadOnlyAccountDataManager.writeSnapshot(data, snapshot, null, Application.JAR_VERSION, System.currentTimeMillis());
+    return snapshot;
   }
 
   /** Dossier de l'utilisateur qui vient d'écrire : d'autres tests peuvent avoir laissé les leurs. */

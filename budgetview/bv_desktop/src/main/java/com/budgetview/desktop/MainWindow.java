@@ -405,8 +405,9 @@ public class MainWindow implements WindowManager {
               preLoadData.load();
             }
             catch (Exception e) {
-              dataLoadingDisplay.showErrorText(e.getMessage());
+              // logout() d'abord : il vide les champs de l'écran de connexion, ce qui efface le message
               logout();
+              dataLoadingDisplay.showErrorText(e.getMessage());
               return;
             }
             mainPanel.prepareForDisplay();
