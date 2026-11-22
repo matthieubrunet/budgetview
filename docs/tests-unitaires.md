@@ -352,14 +352,36 @@ d'origine ») : le corriger reviendrait à vérifier qu'aucun appelant ne compte
 
 ### Lecteur CSV (`CsvReader`)
 
-- `findSeparator` n'a aucun test. Il exige au moins deux occurrences du séparateur : un fichier à
-  deux colonnes (`date;amount`) est refusé comme « format invalide ».
-- Guillemets doublés du CSV standard mal découpés :
-  `a;"dit ""bonjour"" ici";b` donne `[a, dit "bonjour"" ici", b]`, et un `;` placé entre
-  guillemets doublés coupe le champ.
-- Un espace avant le guillemet ouvrant (`a; "k;F";b`) désactive la protection du séparateur.
-- `getTextType` : `1/2/2024` et `01.02.24 10:30` ne sont pas des dates (`TEXT`) ; `20240102`,
-  `"-"`, `","` et `1.2.3` sont des nombres ; `99/99/9999` est une date.
+**Lot D fait le 2026-11-22** : `CsvReaderTest` passe de 3 à 18 tests (séparateur, découpage des lignes, type des
+colonnes). Seul `CsvImporterDialog` appelle le lecteur ; seul `CsvImportTest` (19 tests) couvre l'import CSV.
+Rappel de ce qui compte pour l'utilisateur : le type d'une colonne (date, nombre, texte), déduit de ses deux
+premières valeurs non vides, **filtre les choix de sa liste déroulante** (`CsvType.getMappers`). Une date lue comme du
+texte ne peut pas être déclarée « Date de banque » : l'import est bloqué, sauf si le titre de la colonne est reconnu
+(« Date valeur »…), qui présélectionne le type, mais la liste affiche alors « Ne pas importer ».
+
+| Constat | Suite donnée |
+|---|---|
+| Jour ou mois sans zéro initial (`5/1/2024`, `2024/1/5`) : texte, voire nombre (`5.1.24`, `2024-1-5`), donc aucun choix de date, alors que le choix du format (`DateFormatAnalyzer`) et la lecture les acceptent | **corrigé** (`5f85b2b03`), décision de Matthieu : jour et mois sur 1 ou 2 chiffres, année sur 2 ou 4. `1/1/1` reste refusé, comme le voulait l'auteur |
+| Guillemets doublés du CSV standard : `"Paiement ""CB"" IKEA"` donnait `PAIEMENT "CB"" IKEA"` ; un `;` après un guillemet doublé coupait le champ (`"Magasin ""Bio; Vrac"""` : libellé `MAGASIN "BIO`, montant 0,00, note « -100 », sans message) | **corrigé** (`2689168a6`), décision de Matthieu : `""` vaut `"` entre guillemets. La normalisation `^"(.*)"$`, qui n'agissait que sur ces cas, est retirée |
+| Espace avant le guillemet ouvrant (`a; "k;F";b`) : protection perdue, colonnes décalées | **corrigé** (`d5f6e53a4`), décision de Matthieu : espaces ignorés avant un guillemet, gardés sinon |
+| Valeurs entre apostrophes (`'IKEA; Paris'`) coupées, apostrophes gardées. L'aide de la 2.34 (`derniers_changements.html`) annonce pourtant guillemets « ou quotes ('...') » : **elle est inexacte**, le code de 2013 n'a jamais géré que les guillemets | **gardé**, décision de Matthieu : aucune banque connue ne les écrit, et un libellé qui commence par une apostrophe serait mal lu. `bv_website` non modifié |
+| Montant avec devise (`12,50 €`, `EUR -12,50`), notation comptable (`(12,50)`, négatif depuis le lot C) ou apostrophe suisse des milliers (`13'745.40`) : texte, donc pas de choix « Montant », alors que `Amounts.extractAmount` les lit | **corrigé** (`712dfbcef`), décision de Matthieu : €, EUR, CHF, USD en tête ou en fin. Au moins un chiffre exigé dès qu'une devise, une parenthèse ou une apostrophe est présente ; `CB 12`, `EUR`, `12 GBP` restent du texte (`extractAmount` lirait 12 dans `CB 12`, ce contrôle seul l'en empêche) |
+| Séparateurs comptés entre guillemets : `"Date, opération";"Libellé, détaillé";"Montant, €"` donnait la virgule | **corrigé** (`9596f8dfb`), décision de Matthieu : non comptés entre guillemets |
+| Virgule dans un titre sans guillemets : `Date valeur;Libellé;Montant (en €, net, TTC)` donne la virgule (3 contre 2) ; à égalité, l'ordre virgule, tabulation, deux-points, point-virgule l'emporte | **limite figée** |
+| Au moins deux séparateurs exigés : un fichier à deux colonnes est refusé | voulu : trois colonnes au minimum selon l'aide (`faq/import/import_csv.html`), et une ligne de préambule à un séparateur est sautée (`CsvImportTest.testWithNotFoundSeparator`) |
+| Date collée (`20240102`, un nombre), date avec heure (`01.02.24 10:30`, du texte) ; `-`, `,`, `1.2.3` sont des nombres ; `99/99/9999` est une date | **limites figées** : hors des formats de l'aide (AAAA/MM/JJ, MM/JJ/AAAA, JJ/MM/AAAA), ou sans effet |
+
+Suites complètes de `bv_desktop` : 1 118 tests verts avant le lot (2 min 49), 1 133 verts après les corrections (2 min 59), sans instabilité.
+
+Apprentissages du lot :
+- **Sonde de l'écran d'import par un test fonctionnel provisoire** : la sortie `System.out` d'un test fonctionnel ne
+  va que dans `target/surefire-reports/TEST-<classe>.xml`, caractères échappés (relue par `html.unescape` en Python),
+  ni dans le `.txt` ni dans `target/forks`. Le contenu d'une liste de l'écran CSV se lit par réflexion sur la méthode
+  privée `CsvImporterChecker.getTypeSelectionCombo`. Après suppression de la sonde, supprimer aussi son `.class` de
+  `target/test-classes` : sinon la suite complète la lance.
+- Un défaut de `CsvReader` se juge à l'écran, pas à la valeur rendue : un type de colonne faux ne fausse aucune
+  donnée, il retire un choix de la liste. La lecture des montants (`extractAmount`) est très tolérante ; c'est le
+  type de colonne qui empêche de prendre un libellé pour un montant.
 
 ### Frise des mois (`TimeViewPanel`)
 
@@ -441,7 +463,9 @@ Décisions du 2026-11-21 :
   - [x] **F2a. Soldes** (`PositionTrigger`, cartes à débit différé). Fait le 2026-11-21 (« Soldes »).
   - [x] **F2b. Opérations prévues** (`PlannedTransactionCreationTrigger`, `SeriesShapeTrigger`). Fait le 2026-11-21 (« Opérations prévues ») : deux défauts corrigés, un gardé (compte clos en cours de mois), mode à opération unique supprimé.
   - [x] **F2c. Budgets** (`BudgetStatTrigger`). Fait le 2026-11-22 (« Totaux du budget ») : trois défauts corrigés, un gardé (minimum NaN d'un mois sans opération), champs sans lecteur supprimés.
-- [ ] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial.
+- [x] **D. CSV** : tests de `findSeparator`, guillemets doublés, dates sans zéro initial. Fait le 2026-11-22
+  (« Lecteur CSV ») : cinq défauts corrigés (dates sans zéro, guillemets doublés, espace avant un guillemet, montants
+  avec devise ou parenthèses, séparateurs entre guillemets), apostrophes gardées.
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`.
 - [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).

@@ -111,8 +111,9 @@ public class CsvReaderTest extends TestCase {
     check("a; k \"x\";b", CsvSeparator.SEMICOLON, "a", " k \"x\"", "b");
   }
 
-  // Défaut soupçonné : l'aide (derniers_changements.html, version 2.34) annonce les valeurs « encadrées de
-  // guillemets ("...") ou de quotes ('...') ». Les apostrophes ne sont ni retirées ni protectrices.
+  // Gardé, décision de Matthieu : l'aide (derniers_changements.html, version 2.34) annonce les valeurs « encadrées de
+  // guillemets ("...") ou de quotes ('...') », mais le code n'a jamais géré que les guillemets, et aucune banque connue
+  // n'écrit d'apostrophes. Les traiter risquerait de mal lire un libellé qui commence par une apostrophe.
   public void testSingleQuotesAreNotHandled() throws Exception {
     check("a;'k;F';b", CsvSeparator.SEMICOLON, "a", "'k", "F'", "b");
     check("'k';'F'", CsvSeparator.SEMICOLON, "'k'", "'F'");
