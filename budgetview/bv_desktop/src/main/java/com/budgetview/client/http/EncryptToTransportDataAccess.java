@@ -376,6 +376,9 @@ public class EncryptToTransportDataAccess implements DataAccess {
       if (SerializationManager.RETIRED_TYPE_NAMES.contains(globTypeName)) {
         continue;
       }
+      if (SerializationManager.OLD_TYPE_NAMES.contains(globTypeName)) {
+        throw unsupported(UnsupportedDataVersion.tooOld("old type name " + globTypeName));
+      }
       GlobType globType;
       try {
         globType = getGlobType(globModel, globTypeName);
@@ -442,16 +445,7 @@ public class EncryptToTransportDataAccess implements DataAccess {
 
   public static GlobType getGlobType(GlobModel globModel, String globTypeName) {
     GlobType globType;
-    if (globTypeName.equals("currenMonth")) {
-      globType = globModel.getType("currentMonth");
-    }
-    else if (globTypeName.equals("bb") || globTypeName.equals("ab")) {  // version 88->91 : ab, 92 : bb  pour csvMapping
-      globType = globModel.getType("csvMapping");
-    }
-    else if (globTypeName.equals("r")) {
-      globType = globModel.getType("accountPositionError");
-    }
-    else if (globTypeName.equals("m")) {
+    if (globTypeName.equals("m")) {
       globType = globModel.getType("cloudDesktopUser");
     }
     else if (globTypeName.equals("o")) {

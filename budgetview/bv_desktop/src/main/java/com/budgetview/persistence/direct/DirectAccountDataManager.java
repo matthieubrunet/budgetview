@@ -187,7 +187,8 @@ public class DirectAccountDataManager implements AccountDataManager {
   private TransactionInfo readJournalVersion(SerializedInput serializedInput) {
     String s = serializedInput.readJavaString();
     if (s.equals("Tr")) {
-      return new TransactionInfo(serializedInput.readNotNullLong(), -1, false);
+      // En-tête des journaux d'avant octobre 2009 (T1 depuis 2a1a7787a)
+      throw UnsupportedDataVersion.tooOld("journal header Tr");
     }
     if (s.equals(LATEST_VERSION)) {
       long version = serializedInput.readNotNullLong();

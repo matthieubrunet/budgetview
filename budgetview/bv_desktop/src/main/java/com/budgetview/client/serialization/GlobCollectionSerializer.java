@@ -14,12 +14,6 @@ public class GlobCollectionSerializer {
     output.write(globTypeCount);
     for (String globTypeName : dataByGlobTypeAndId.keys()) {
       Map<Integer, SerializedGlob> dataById = dataByGlobTypeAndId.get(globTypeName);
-      if (globTypeName.equals("r")) {
-        globTypeName = "accountPositionError";
-      }
-      else if (globTypeName.equals("bb") || globTypeName.equals("ab")) {
-        globTypeName = "csvMapping";
-      }
       output.writeJavaString(globTypeName);
       output.write(dataById.size());
       for (SerializedGlob data : dataById.values()) {

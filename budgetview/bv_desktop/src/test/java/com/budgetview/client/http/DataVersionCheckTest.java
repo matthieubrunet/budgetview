@@ -91,6 +91,35 @@ public class DataVersionCheckTest extends PicsouTestCase {
     }, data, new FailingEncryptor(), model).isEmpty());
   }
 
+  public void testOldTypeNamesAreTooOld() throws Exception {
+    for (String name : new String[]{"currenMonth", "ab", "bb", "r"}) {
+      MapOfMaps<String, Integer, SerializedGlob> data = new MapOfMaps<String, Integer, SerializedGlob>();
+      data.put(name, 1, new SerializedGlob(name, 1, 1, new byte[]{1}));
+      try {
+        decrypt(data);
+        fail(name);
+      }
+      catch (UnsupportedDataVersion e) {
+        assertTrue(name, e.isTooOld());
+      }
+    }
+  }
+
+  public void testOldSnapshotHeadersAreTooOld() throws Exception {
+    for (String header : new String[]{"2", "3", "4"}) {
+      SerializedByteArrayOutput output = new SerializedByteArrayOutput();
+      output.getOutput().writeJavaString(header);
+      try {
+        ReadOnlyAccountDataManager.readSnapshot(new MapOfMaps<String, Integer, SerializedGlob>(),
+                                                new ByteArrayInputStream(output.toByteArray()));
+        fail(header);
+      }
+      catch (UnsupportedDataVersion e) {
+        assertTrue(header, e.isTooOld());
+      }
+    }
+  }
+
   public void testUnknownSnapshotHeader() throws Exception {
     SerializedByteArrayOutput output = new SerializedByteArrayOutput();
     output.getOutput().writeJavaString("6");

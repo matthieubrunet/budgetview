@@ -2,6 +2,7 @@ package com.budgetview.persistence.direct;
 
 import com.budgetview.client.serialization.GlobCollectionSerializer;
 import com.budgetview.session.serialization.SerializedGlob;
+import com.budgetview.session.serialization.UnsupportedDataVersion;
 import junit.framework.TestCase;
 import com.budgetview.client.serialization.SerializableDeltaGlobSerializer;
 import com.budgetview.session.serialization.SerializedDelta;
@@ -120,6 +121,25 @@ public class DirectAccountDataManagerTest extends TestCase {
     List<AccountDataManager.SnapshotInfo> infos = directAccountDataManager.getSnapshotInfos(userId);
     assertEquals(1, infos.size());
     assertEquals("0000000000000000002.snapshot", infos.get(0).fileName);
+  }
+
+  /** Journal d'avant 2009 (en-tête « Tr ») : refusé comme trop ancien. */
+  public void testOldJournalHeaderIsTooOld() throws Exception {
+    directAccountDataManager = new DirectAccountDataManager(PATH, false);
+    Integer userId = 123;
+    File userDir = new File(PATH + "/" + userId);
+    userDir.mkdirs();
+    SerializedByteArrayOutput journal = new SerializedByteArrayOutput();
+    journal.getOutput().writeJavaString("Tr");
+    journal.getOutput().write(1L);
+    java.nio.file.Files.write(new File(userDir, "0000000000000000001.journal").toPath(), journal.toByteArray());
+    try {
+      directAccountDataManager.getUserData(new SerializedByteArrayOutput().getOutput(), userId);
+      fail();
+    }
+    catch (UnsupportedDataVersion e) {
+      assertTrue(e.isTooOld());
+    }
   }
 
   public void testTakeSnapshotVersionIfNoJournal() throws Exception {

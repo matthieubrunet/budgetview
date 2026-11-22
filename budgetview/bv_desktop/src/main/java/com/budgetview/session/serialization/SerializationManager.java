@@ -20,6 +20,12 @@ public class SerializationManager {
   public static final Set<String> RETIRED_TYPE_NAMES =
     Set.of("synchro", "category", "seriesToCategory", "accountBalanceLimit", "DeferredCardPeriod");
 
+  /**
+   * Anciens noms de types (currentMonth, csvMapping des jars 88 à 92, accountPositionError), que tout snapshot
+   * écrit depuis renomme ou remplace : leur présence signale des données d'avant la 5.0.
+   */
+  public static final Set<String> OLD_TYPE_NAMES = Set.of("currenMonth", "ab", "bb", "r");
+
   public static void init(GlobModel globModel) {
 
     REMOVED_GLOB.add(Bank.TYPE);

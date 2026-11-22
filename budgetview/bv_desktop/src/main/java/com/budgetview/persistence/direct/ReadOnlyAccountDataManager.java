@@ -36,17 +36,9 @@ public class ReadOnlyAccountDataManager {
       inputStream = new YANBuffereInputStream(fileStream);
       SerializedInput serializedInput = SerializedInputOutputFactory.init(inputStream);
       String version = serializedInput.readJavaString();
-      if ("2".equals(version)) {
-        if (globs != null){
-          readVersion2(serializedInput, globs);
-        }
-        return new SnapshotInfo(19, null, -1);
-      }
-      if ("3".equals(version)) {
-        return readVersion3(serializedInput, globs);
-      }
-      if ("4".equals(version)){
-        return readVersion4(serializedInput, globs);
+      if ("2".equals(version) || "3".equals(version) || "4".equals(version)) {
+        // En-têtes d'avant avril 2013 : le 5 est écrit depuis d2de6694e
+        throw UnsupportedDataVersion.tooOld("snapshot header " + version);
       }
       if ("5".equals(version)){
         return readVersion5(serializedInput, globs);
@@ -62,32 +54,6 @@ public class ReadOnlyAccountDataManager {
         }
       }
     }
-  }
-
-  private static void readVersion2(SerializedInput serializedInput,
-                                   MapOfMaps<String, Integer, SerializedGlob> data) {
-    GlobCollectionSerializer.deserialize(serializedInput, data);
-  }
-
-  private static SnapshotInfo readVersion3(SerializedInput serializedInput,
-                                     MapOfMaps<String, Integer, SerializedGlob> data) {
-    String password = serializedInput.readJavaString();
-    long version = serializedInput.readNotNullLong();
-    if (data != null){
-      GlobCollectionSerializer.deserialize(serializedInput, data);
-    }
-    return new SnapshotInfo(version, password == null ? null : password.toCharArray(), -1);
-  }
-
-  private static SnapshotInfo readVersion4(SerializedInput serializedInput,
-                                           MapOfMaps<String, Integer, SerializedGlob> data) {
-    String password = serializedInput.readJavaString();
-    long version = serializedInput.readNotNullLong();
-    long timestamp = serializedInput.readNotNullLong();
-    if (data != null){
-      GlobCollectionSerializer.deserialize(serializedInput, data);
-    }
-    return new SnapshotInfo(version, password == null ? null : password.toCharArray(), timestamp);
   }
 
    private static SnapshotInfo readVersion5(SerializedInput serializedInput,
