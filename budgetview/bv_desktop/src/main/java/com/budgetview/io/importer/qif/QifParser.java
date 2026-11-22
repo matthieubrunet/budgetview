@@ -98,8 +98,7 @@ public class QifParser {
               break;
             }
             case 'S': {
-              if (updated && date != null) {
-                values.set(ImportedTransaction.SPLIT, Boolean.TRUE);
+              if (updated && date != null) { // marquée ventilée à sa première part (voir $)
                 completeDefault(values);
                 Glob transaction = createTransaction(values);
                 seriesId = null;
@@ -183,6 +182,7 @@ public class QifParser {
                 Glob glob = globRepository.get(Key.create(ImportedTransaction.TYPE, parentId));
                 globRepository.update(glob.getKey(), ImportedTransaction.AMOUNT,
                                       glob.get(ImportedTransaction.AMOUNT) - amount);
+                globRepository.update(glob.getKey(), ImportedTransaction.SPLIT, Boolean.TRUE);
                 completeValues(values);
                 seriesId = null;
                 Glob transaction = createTransaction(values);
