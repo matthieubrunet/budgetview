@@ -114,6 +114,7 @@ public class AutoCategorizationFunctor implements GlobFunctor {
   static class ValidTransactionFunctor {
     private Integer lastSeriesId = null;
     private Integer lastSubSeries = null;
+    private Integer knownSubSeries = null;
     private Glob transaction;
     private GlobRepository repository;
     private GlobRepository referenceRepository;
@@ -177,13 +178,25 @@ public class AutoCategorizationFunctor implements GlobFunctor {
       return true;
     }
 
+    /**
+     * Les opérations arrivent de la plus récente à la plus ancienne. Même enveloppe exigée ; deux sous-enveloppes
+     * différentes sont une ambiguïté, mais une opération sans sous-enveloppe ne contredit pas une opération qui en a
+     * une : la plus récente décide (lastSeriesId et lastSubSeries sont ceux de la première opération retenue).
+     */
     public boolean isSameSeries(Glob currentSeries, Integer currentSubSeries) {
-      if (lastSeriesId != null && !lastSeriesId.equals(currentSeries.get(Series.ID))
-          || lastSubSeries != null && !lastSubSeries.equals(currentSubSeries)) {
+      if (lastSeriesId != null && !lastSeriesId.equals(currentSeries.get(Series.ID))) {
         return false;
       }
-      lastSeriesId = currentSeries.get(Series.ID);
-      lastSubSeries = currentSubSeries;
+      if (currentSubSeries != null) {
+        if (knownSubSeries != null && !knownSubSeries.equals(currentSubSeries)) {
+          return false;
+        }
+        knownSubSeries = currentSubSeries;
+      }
+      if (lastSeriesId == null) {
+        lastSeriesId = currentSeries.get(Series.ID);
+        lastSubSeries = currentSubSeries;
+      }
       return true;
     }
   }

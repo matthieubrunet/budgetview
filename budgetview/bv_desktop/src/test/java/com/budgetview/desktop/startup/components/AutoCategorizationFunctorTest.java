@@ -18,7 +18,8 @@ import static org.globsframework.model.FieldValue.value;
  * Règle lue dans le code et figée ici : les semblables sont parcourues de la plus récente à la plus ancienne, sans
  * celles laissées à catégoriser ni celles dont l'enveloppe n'est pas valide le mois de l'opération importée. Toutes
  * celles du dernier mois et du mois précédent (au moins trois, ou toutes s'il y en a moins) doivent être dans la même
- * enveloppe et la même sous-enveloppe, sinon l'opération reste à catégoriser. Quatre essais successifs, du plus strict
+ * enveloppe, sans deux sous-enveloppes différentes (la plus récente décide entre avec et sans sous-enveloppe), sinon
+ * l'opération reste à catégoriser. Quatre essais successifs, du plus strict
  * au plus large : même libellé et même signe, même libellé, même signe, toutes.
  * <p>
  * L'opération importée est créée ici dans le dépôt de référence, comme dans TransactionCreationPanel ; à l'import, elle
@@ -192,26 +193,34 @@ public class AutoCategorizationFunctorTest extends AllTriggersTestCase {
     checkToCategorize(imported(202404, 2, -20, "CB SUSHI SHOP"));
   }
 
-  public void testSubEnvelopeOnTheLatestAndNoneBeforeIsAmbiguous() throws Exception {
+  // Décision de Matthieu (2026-11-22) : entre une opération avec sous-enveloppe et une sans, la plus récente décide,
+  // dans les deux sens. Avant, sous-enveloppe sur la plus récente et aucune avant : à catégoriser ; aucune sur la plus
+  // récente et une avant : la sous-enveloppe abandonnée était reprise.
+  public void testSubEnvelopeOnTheLatestAndNoneBeforeFollowsTheLatest() throws Exception {
     Glob restaurant = createEnvelope("Restau", 300);
     Glob japanese = createSubEnvelope(restaurant, "Jap");
     past(account, 202402, 2, -20, "CB SUSHI SHOP", restaurant);
     past(account, 202403, 2, -20, "CB SUSHI SHOP", restaurant, japanese);
-    checkToCategorize(imported(202404, 2, -20, "CB SUSHI SHOP"));
+    checkCategorized(imported(202404, 2, -20, "CB SUSHI SHOP"), "Restau / Jap");
   }
 
-  /**
-   * Défaut soupçonné : asymétrie avec le test précédent. La plus récente est rangée sans sous-enveloppe, une plus
-   * ancienne dans une sous-enveloppe : pas d'ambiguïté signalée, et l'opération importée prend la sous-enveloppe que
-   * l'utilisateur a cessé d'utiliser (ValidTransactionFunctor.isSameSeries ne compare la sous-enveloppe que si la
-   * précédente en avait une).
-   */
-  public void testNoSubEnvelopeOnTheLatestTakesTheOlderSubEnvelope() throws Exception {
+  public void testNoSubEnvelopeOnTheLatestFollowsTheLatest() throws Exception {
     Glob restaurant = createEnvelope("Restau", 300);
     Glob japanese = createSubEnvelope(restaurant, "Jap");
     past(account, 202402, 2, -20, "CB SUSHI SHOP", restaurant, japanese);
     past(account, 202403, 2, -20, "CB SUSHI SHOP", restaurant);
-    checkCategorized(imported(202404, 2, -20, "CB SUSHI SHOP"), "Restau / Jap");
+    checkCategorized(imported(202404, 2, -20, "CB SUSHI SHOP"), "Restau");
+  }
+
+  // Deux sous-enveloppes différentes restent une ambiguïté, même séparées par une opération sans sous-enveloppe.
+  public void testTwoSubEnvelopesAroundOneWithoutAreAmbiguous() throws Exception {
+    Glob restaurant = createEnvelope("Restau", 300);
+    Glob japanese = createSubEnvelope(restaurant, "Jap");
+    Glob greek = createSubEnvelope(restaurant, "Grec");
+    past(account, 202402, 2, -20, "CB SUSHI SHOP", restaurant, japanese);
+    past(account, 202403, 2, -20, "CB SUSHI SHOP", restaurant);
+    past(account, 202403, 9, -20, "CB SUSHI SHOP", restaurant, greek);
+    checkToCategorize(imported(202404, 2, -20, "CB SUSHI SHOP"));
   }
 
   // --- Enveloppe hors période, désactivée ou supprimée ---
