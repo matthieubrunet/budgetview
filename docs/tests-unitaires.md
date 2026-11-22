@@ -211,6 +211,13 @@ qui exige le dépôt monté par `AllTriggersTestCase`.
 
 ### Migration des données (`UpgradeTrigger`, migration 4.0, sérialiseurs)
 
+**Depuis le 2026-11-22, le code de migration d'avant la 5.0 est supprimé** (chantier « Formats et migrations d'avant
+la 5.0 », [audit-code.md](audit-code.md)) : les données et sauvegardes d'un jar < 155 sont refusées, et
+`UpgradeTrigger` ne garde que les étapes communes et la relecture des banques, testées par `UpgradeTriggerTest`
+(6 tests). Ce qui suit, F3a et F3b, est l'historique des lots : les étapes par version, la migration 4.0 et leurs
+tests (`UpgradeV40Test`, `functests/upgrade`) n'existent plus. Les corrections de F3a (banques relues à jar égal)
+et le test des groupes disparus de F3b restent.
+
 **Mesure du 2026-11-22** (rapport JaCoCo du lot A), d'où le découpage en F3a, F3b, F3c :
 
 | Partie | Classes | Couverture (branches) | Tests qui l'exercent |
@@ -438,15 +445,18 @@ Décisions du 2026-11-21 :
 - [ ] **B. Import QIF** : écrire `QifParserTest`, puis corriger la boucle infinie, l'abandon
   silencieux et l'opération finale sans `^`.
 - [ ] **E. Dates** : compléter `MonthTest` (filet de sécurité, pas de défaut connu en usage normal).
-- [ ] **F3. Migration des données** (`model/upgrade`), et import JSON. Découpé le 2026-11-22 après mesure (voir
-  « Migration des données ») :
+- [x] **F3. Migration des données** (`model/upgrade`), et import JSON. Découpé le 2026-11-22 après mesure (voir
+  « Migration des données ») ; fait le 2026-11-22. Le code testé par F3a (étapes par version) et F3b (migration
+  4.0) a été supprimé le même jour avec les données d'avant la 5.0 ([audit-code.md](audit-code.md)) :
   - [x] **F3a. Aiguillage et étapes de `UpgradeTrigger`** hors migration 4.0 : version du jar, étapes communes,
     étapes des jars 9 à 141, relecture des banques (`UpgradeService`, `ConfigUpgradeTrigger`). Fait le 2026-11-22
-    (« Migration des données ») : deux défauts corrigés.
+    (« Migration des données ») : deux défauts corrigés. Étapes par version supprimées ensuite (partie B) ; restent
+    les étapes communes et les banques.
   - [x] **F3b. Migration 4.0** (jar < 142) : `ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`,
     `SeriesErrorsUpgrade.fixMissingGroups` ; y reprendre `ProjectUpgradeTest.disabled_testProjectsWithVariousTranferItemsFromJar125`
     et l'instable `SeriesUpgradeTest`. Fait le 2026-11-22 (« Migration des données ») : trois défauts corrigés,
-    `SeriesUpgradeTest` réactivé, test du jar 125 gardé désactivé.
+    `SeriesUpgradeTest` réactivé, test du jar 125 gardé désactivé. Migration 4.0 et ces tests supprimés ensuite
+    (partie B) ; reste le test de `fixMissingGroups`, dans `UpgradeTriggerTest`.
   - [x] **F3c. Format des données** : les 38 sérialiseurs versionnés (`deserializeDataV…`), relecture des anciennes
     versions, non-régression sur une copie de la sauvegarde de la 5.01. Absorbé le 2026-11-22 par le chantier
     « Formats et migrations d'avant la 5.0 », partie A ([audit-code.md](audit-code.md)) : `SerializersFormatTest`.

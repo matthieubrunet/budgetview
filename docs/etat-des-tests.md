@@ -27,12 +27,6 @@ Le tri ci-dessous s'appuie sur l'historique git et sur l'aide utilisateur du sit
   Sync (Budgea) ; la 5.01 (2017-11-12, jar 156) contient donc déjà les débranchements de 2016.
 
 Pages utiles pour les tests encore en échec :
-- `ProjectUpgradeTest` → `versions/v3_14b_maj.html` : à la migration vers la 3.14, chaque enveloppe et
-  chaque élément de projet reçoit un compte d'après les opérations déjà affectées ; s'il y en a sur plusieurs
-  comptes, l'enveloppe devient un groupe (une enveloppe par compte) et l'élément de projet est dupliqué.
-  La 4.0 a changé cette règle (`derniers_changements.html`) : enveloppes et dépenses de projet sur l'ensemble des
-  comptes courants, seuls les virements de projet restent dupliqués par compte. L'échec du test du jar 125 ne vient
-  pas de là (voir ci-dessous, lot F3b).
 - `ProjectTransferTest` → rien de direct ; `faq/comptes/solde_a_zero.html` (solde saisi à la main = dernier
   solde connu) et `guides/import.html` (l'OFX donne le solde de chaque compte).
 - `SingleInstanceTest` → `faq/donnees/deplacement_repertoire_donnees.html` : un seul BudgetView à la fois
@@ -92,7 +86,7 @@ Audit 5a (2026-11-21), détail dans [audit-code.md](audit-code.md), « 5a, inven
 - **réactivés** : `DeferredTest.testCategorization` (réduit à sa partie catégorisation) et
   `TimeViewPanelUISpecTest.testMouseMove` (glisser arrêté au bord du panneau, défaut noté dans
   [tests-unitaires.md](tests-unitaires.md)) ;
-- **gardés désactivés**, ci-dessous : 11 dans `bv_desktop` (10 depuis le lot F3b des tests unitaires, qui a réactivé `SeriesUpgradeTest`), plus `GlobTableViewTest` dans `globs` (voir « Tests de globs »).
+- **gardés désactivés**, ci-dessous : 11 dans `bv_desktop` (9 depuis le 2026-11-22 : `SeriesUpgradeTest` réactivé au lot F3b des tests unitaires, puis `ProjectUpgradeTest` supprimé avec la migration d'avant la 5.0, voir [audit-code.md](audit-code.md)), plus `GlobTableViewTest` dans `globs` (voir « Tests de globs »).
   Chacun a été relancé le 2026-11-21, sauf `SingleInstanceTest`.
 
 Les rendre verts demande soit de **corriger l'appli** (changement de comportement, qui attend le chantier des tests
@@ -102,13 +96,8 @@ unitaires, après l'audit), soit de **fiabiliser uispec4j** (courses et fenêtre
 |---|---|---|---|
 | `RestartTest.testChangeDayChangesPlannedTransactionsForSavingsSeries` | `fail()` de l'auteur : des opérations prévues sont générées sur un mois passé après redémarrage (`CurrentMonthTrigger` sur `globReset`) | bug de l'appli | correction de l'appli |
 | `ImportTest.testImportAndChangeDate` | `fail()` final de l'auteur : `PositionTrigger` saute le contrôle si le solde importé égale le précédent | bug de l'appli | correction de l'appli |
-| `ProjectUpgradeTest.testProjectsWithVariousTranferItemsFromJar125` | attente recopiée du test 125→139 (deux opérations « COURANT > EPARGNE » absentes des données du jar 125, que l'ancien jar générait d'après les enveloppes de virement) ; restent visibles, non catégorisées, deux contreparties automatiques d'avant 2015, dont une sur le compte de synthèse « Main accounts ». Ne concerne que la restauration d'une sauvegarde d'avant octobre 2014 : les données de la 5.01 (jar 156, `JAR_VERSION` inchangé) ne passent par aucune étape de migration | attente périmée ; contreparties gardées volontairement | gardé désactivé, décision de Matthieu (2026-11-22, lot F3b) |
 | `AnalysisBudgetViewStackChartTest.testPopupMenus` | `IllegalComponentStateException` « component must be showing on the screen » à l'ouverture d'un menu contextuel | limite d'uispec4j | fiabilisation d'uispec4j |
 | `SingleInstanceTest` ×6 (classe exclue du `pom`) | non relancé : ouvre les vrais ports 5454…, que BudgetView 6 écoute si elle tourne | plusieurs instances dans la même JVM ; fenêtres non interceptées | fiabilisation d'uispec4j, ports à rendre configurables |
-
-Réactivé au lot F3b des tests unitaires (2026-11-22) : `SeriesUpgradeTest.testNoMessagesDisplayedWhenConvertingASavingsSeriesWithNoTransactionsAndASingleMainAccount`.
-Son instabilité venait de l'application : `SeriesUpgradeV40.isSeries1Debit` inversait le sens d'un virement sans
-opération selon l'ordre du dépôt, qui change d'une JVM à l'autre (corrigé, `4d021d905`).
 
 Instable mais actif : `SignpostSequenceTest.testSwitchingToTheDemoAccountAndBackPreservesSignposts` a échoué
 une fois sur la suite complète (2026-11-16, sous JaCoCo) : `homeCardToggle` introuvable alors qu'il figure dans
@@ -117,6 +106,8 @@ Le 2026-11-20, même erreur sur 2 des 4 suites complètes de l'audit 2b (sans Ja
 seule passe 4 fois sur 4. L'échec devient fréquent : à regarder avec la fiabilisation d'uispec4j (attente sur la fenêtre après la bascule).
 Audit 3a (2026-11-20) : 1 échec sur 3 suites complètes (`budgetCardToggle`, même cas), et 1 sur 10 passages de la
 classe seule, sans lien avec le lot testé (4 sur 4 verts avec et sans lui) : l'échec n'exige donc pas la suite complète.
+Encore 1 échec le 2026-11-22 (`budgetCardToggle`), sur la suite de départ du chantier « Formats et migrations
+d'avant la 5.0 », partie B ; vert sur les trois suivantes.
 
 Instable mais actif, nouveau : `ProjectsOnOffTest.testDisablingProjectElements` a échoué une fois sur une suite complète
 (2026-11-21, lot M des tests unitaires, charge moyenne autour de 15) sur le dialogue « Error in data » du contrôle des
@@ -142,6 +133,8 @@ Lot F2c (2026-11-22, Apple M5) : suites de 2 min 54 à 3 min 21 sous une charge 
 échecs de ce type, dans `AddOnsTest` (`testAnalysisActionsAreHiddenWhenAddOnIsDisabled`,
 `testAccessingProjectsWhenTheAddOnIsDisabled` : « No window was shown » dans `setUp`, 30 s chacun), classe verte relancée seule.
 Le même lot montre l'autre signe : `DashboardDatesTest` a échoué en 0,4 s sur une valeur, et c'était un vrai écart.
+Migrations d'avant la 5.0, partie B (2026-11-22, 3 min 53) : même cas dans `SeriesGroupAnalysisTest` (les 2 tests,
+« No window was shown » dans `setUp`, 30 s chacun), classe verte relancée seule.
 
 ## Questions ouvertes (arbitrage métier)
 

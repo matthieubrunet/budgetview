@@ -235,7 +235,7 @@ Des remplacements mécaniques et relisibles, pas une réécriture.
 
 ## Formats et migrations d'avant la 5.0
 
-Décidé par Matthieu le 2026-11-22 : la 6.x ne lit plus les données ni les sauvegardes antérieures à la 5.0 (jar 155,
+Fait le 2026-11-22 (parties A et B). Décidé par Matthieu le 2026-11-22 : la 6.x ne lit plus les données ni les sauvegardes antérieures à la 5.0 (jar 155,
 2017-10-29), qu'elle refuse avec un message clair (« ouvrez-les avec BudgetView 5.01 »). Seules restent les anciennes
 versions encore présentes dans ses données de la 5.01. Relevé et apprentissages : [tests-unitaires.md](tests-unitaires.md),
 « Migration des données » (le lot F3c y est absorbé).
@@ -262,12 +262,34 @@ versions encore présentes dans ses données de la 5.01. Relevé et apprentissag
   - Non-régression sur une copie de la sauvegarde du 2026-11-16 : `Dump` retrouve l'utilisateur, `users/` identique ;
     contrôle rejoué sur les 26 193 enregistrements chargés par `DirectAccountDataManager` : tous lisibles, 1
     `synchro` ignoré, aucun refus.
-- [ ] **B. Migrations** : étapes de `UpgradeTrigger` pour les jars < 155, refus des données par version du jar,
-  migration 4.0 (`ProjectUpgradeV40`, `SeriesUpgradeV40`, `DeferredAccountUpgradeV40`) et leurs tests. À supprimer
-  avec elles : `ProjectUpgradeTest`, `SeriesUpgradeTest` et `DeferredAccountUpgradeTest`, exclus du `pom` depuis la
-  partie A (leurs sauvegardes sont refusées) ; les sauvegardes `testbackups/`, **sauf `upgrade_jar96_projects`**,
-  qu'utilise le test du refus de `BackupRestoreTest` ; `Category` et `AccountPositionThreshold` avec
-  `deleteDeprecatedGlobs`.
+- [x] **B. Migrations** : refus par version du jar, suppression des étapes des jars < 155 et de la migration 4.0.
+  Fait le 2026-11-22.
+  - `EncryptToTransportDataAccess.checkJarVersion`, appelé par `decrypt` (connexion et restauration) : des données
+    dont `UserVersionInformation.CURRENT_JAR_VERSION` est inférieur à 155 (`OLDEST_READABLE_JAR_VERSION`) sont
+    refusées comme « trop anciennes », même exception et même message que la partie A, même si tous leurs formats
+    sont encore lus. Restauration : statut `TOO_OLD`, rien d'écrit.
+  - `UpgradeTrigger` ne garde que ce que traversent les données 5.x à une montée de jar : extensions activées,
+    `SeriesErrorsUpgrade.fixInvalidTransfers` et `fixMissingGroups`, suppression des opérations à 0 créées par une
+    série, relecture des banques (aussi à jar égal, F3a). Seules les données du jar 155 (5.0) y passent encore, celles
+    de la 5.01 étant en 156 comme `JAR_VERSION`.
+  - Supprimés : les 20 étapes des jars 10 à 144, `ProjectUpgradeV40`, `SeriesUpgradeV40`,
+    `DeferredAccountUpgradeV40`, `PostProcessor`, `BindTransactionsToSeries`, `UpgradeTrigger.postProcessing`,
+    `deleteDeprecatedGlobs` avec `Category` et `AccountPositionThreshold` (noms toujours ignorés à la lecture,
+    `RETIRED_TYPE_NAMES`), les textes `upgrade.v40.*` et `project.upgrade.misc`. Devenus morts et supprimés :
+    `MirrorTransactionFinder`, `AutomaticAccountComparator` (et son test), `AccountSequenceTrigger.resetSequence`,
+    `ProjectTransfer.usesMainAccounts` et `isFromAccountAMainAccount`, `SeriesStat.summariesLinkedToSeries`.
+  - Gardé, par prudence : `Series.OCCASIONAL_SERIES_ID` (cité par `PlannedTransactionCreationTriggerTest`) et les
+    champs de l'ancien modèle des projets (`Project.SERIES`, `ProjectItem.SUB_SERIES`), qui font partie du format
+    écrit.
+  - Tests : `ProjectUpgradeTest`, `SeriesUpgradeTest`, `DeferredAccountUpgradeTest` (16 tests, exclus du `pom`) et
+    15 des 16 sauvegardes de `testbackups/` supprimés ; `UpgradeV40Test` aussi, sauf son test des groupes disparus,
+    repris dans `UpgradeTriggerTest` (6 tests, `UpgradeTestCase` fusionné). Ajoutés : refus du jar 154 au
+    déchiffrement, à la restauration et à la connexion.
+  - Corrigé en chemin : le message « Impossible de charger les données » (échec de `PicsouInit.PreLoadData.load`)
+    était effacé par `logout()` aussitôt affiché, comme celui de la partie A (`LoginTest`).
+  - Non-régression sur une copie de la sauvegarde du 2026-11-22 : `Dump` retrouve l'utilisateur, `data/` identique
+    après coup ; chargement par `DirectAccountDataManager` puis `decrypt` complet (mot de passe de `autologUser`) :
+    26 195 enregistrements, 1 `synchro` ignoré, jar 156, aucun refus.
 
 ## 1a, inventaire
 
@@ -1752,3 +1774,4 @@ site : seulement les fichiers modifiés » (`FileHandle.isNewer` forcé à vrai)
 | 2026-11-21 | 5b, inventaire | Rien de modifié. JaCoCo par test (écouteur JUnit, une session par test, dans une copie) : 1 031 tests, 40 143 sondes ; 8 groupes à couverture identique (16 tests), 63 tests inclus dans un autre, 746 sans sonde propre. Hors `HelpTest`, tous des variantes de données ou des unitaires contenus dans un fonctionnel, à garder. Outils dans `docs/audit/` |
 | 2026-11-21 | 5b, lot A (`HelpTest`) | `HelpTest` supprimé (2 tests, 18 lignes), couvert par `LocalModeTest`. Tests de `bv_desktop` 1 029 verts, 162 classes (1 course d'uispec4j dans `DashboardDatesTest`, verte relancée seule deux fois), 4 min 53 s. **5b terminé, étape 5 terminée, audit terminé** |
 | 2026-11-22 | Formats d'avant la 5.0, partie A | 6 commits. Code principal −3 114 / +192 lignes (35 fichiers), dont 95 lecteurs `deserializeDataV…` et 3 classes de `model/deprecated` ; versions lues 136 → 33 (30 sérialiseurs). Tests +528 lignes, 3 classes et 19 tests ajoutés ; 3 classes de `functests/upgrade` (15 tests) exclues du `pom` (partie B). `budgetview.jar` 4,51 Mo. Tests de `bv_desktop` 1 137 verts avant, 1 141 verts après (171 classes, 4 min 02) ; 1 délai d'uispec4j dans `LoginTest` en cours de route, vert relancé seul trois fois. Données 5.01 relues, aucun refus |
+| 2026-11-22 | Formats d'avant la 5.0, partie B | 4 commits de code. Code principal −1 703 / +38 lignes (22 fichiers), dont −1 702 au commit des migrations : 20 étapes de `UpgradeTrigger` (606 → 69 lignes), la migration 4.0 (3 classes), 9 classes et 5 méthodes supprimées en tout, 9 textes par langue. Tests −1 662 / +325 lignes : 2 classes de test unitaire (27 tests) et 3 de `functests/upgrade` (16, exclues) supprimées, 15 sauvegardes de `testbackups/` ; 4 tests ajoutés (refus du jar 154 ×3, message d'échec du chargement). `budgetview.jar` 4,46 Mo. Tests de `bv_desktop` 1 141 avant (1 instabilité connue, `SignpostSequenceTest`), 1 144 verts après le refus par jar, 1 117 après les suppressions (2 délais d'uispec4j au démarrage dans `SeriesGroupAnalysisTest`, verts relancés seuls), 1 118 verts à la fin (169 classes, 3 min 51). Données du 2026-11-22 relues, aucun refus |
