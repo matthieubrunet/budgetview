@@ -308,11 +308,12 @@ public class AutoCategorizationFunctorTest extends AllTriggersTestCase {
   }
 
   /**
-   * Défaut soupçonné, rare : une opération importée sans aucun libellé (ni NAME ni MEMO dans le fichier : libellé vide,
-   * libellé de catégorisation absent) retrouve toutes les opérations sans libellé de catégorisation, dont les
+   * Limite figée (décision de Matthieu du 2026-11-22, cas rare) : une opération importée sans aucun libellé (ni NAME
+   * ni MEMO dans le fichier : libellé vide, libellé de catégorisation absent) retrouve toutes les opérations sans libellé de catégorisation, dont les
    * opérations prévues et les parts de ventilation (SplitTransactionDialog ne le remplit pas). Ici, elle prend
    * l'enveloppe des opérations prévues du compte. ValidTransactionFunctor.isValid teste PLANNED sur l'opération
-   * importée au lieu de l'opération semblable.
+   * importée au lieu de l'opération semblable. Sans effet probable : avec plusieurs enveloppes prévues sur le compte,
+   * elles se contredisent et l'opération reste à catégoriser.
    */
   public void testTransactionWithoutLabelTakesTheEnvelopeOfPlannedTransactions() throws Exception {
     Glob groceries = createEnvelope("Courses", 300);

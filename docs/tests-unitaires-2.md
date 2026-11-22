@@ -59,7 +59,8 @@ Numéros d'origine gardés ; découpage et contenu ajustés au lot G0 (mesure et
     `PeriodBudgetAreaStatUpdater` (jauges de la vue Budget sur la période choisie), `TotalBudgetAreaAmounts`
     (totaux de la vue Budget, **10/28 branches**), `DashboardStatUpdater` (tableau de bord : disponible, reste, météo,
     jours depuis le dernier import) et `AccountWeatherTrigger` (repris de G6).
-- [ ] **G5. Catégorisation automatique à l'import** : `AutoCategorizationFunctor`, et en amont le libellé de
+- [x] **G5. Catégorisation automatique à l'import** (fait le 2026-11-22, « Lot G5 » ci-dessous) :
+  `AutoCategorizationFunctor`, et en amont le libellé de
   catégorisation calculé à l'import OFX (`DefaultTransactionAnalyzer`, `OfxTransactionFinalizer`,
   `LabelForCategorizationUpdater`, règles de libellés des banques), sans test unitaire : c'est sur ce libellé que
   l'opération importée retrouve ses semblables.
@@ -191,3 +192,58 @@ Questions à Matthieu, en termes d'usage :
 - Avez-vous importé des relevés CSV (5 correspondances de colonnes enregistrées), et le faites-vous encore ?
 - Vos enveloppes ont-elles un montant prévu fixe, ou en « automatique » (recopié du mois précédent) ?
 - Vous servez-vous de l'export (OFX, tableur) ou de la vérification des données ?
+
+## Lot G5 : catégorisation automatique à l'import
+
+**Fait le 2026-11-22** : `DefaultTransactionAnalyzerTest` (17 tests) sur les libellés calculés à l'import OFX, avec les
+vraies règles de `banks/` (« Autre », LCL, Banque Postale, Crédit Agricole, et la BNP comme banque sans règle OFX), et
+`AutoCategorizationFunctorTest` (31 tests, base `AllTriggersTestCase`) sur le choix de l'enveloppe. Matthieu n'est pas
+client de la BNP et n'importe pas de chèques : les cas BNP et chèques valent pour toute banque sans règle OFX.
+
+Ce qu'il faut savoir pour lire les tests :
+- **Libellé de catégorisation** (`Transaction.anonymise`, posé par `LabelForCategorizationUpdater` après les règles
+  de la banque) : le libellé sans les mots qui contiennent un chiffre. `CB CARREFOUR 09/01` et `CB CARREFOUR 12/04`
+  donnent `CB CARREFOUR`. Pour un chèque, un retrait ou une remise, il vient de la note (vide à l'import) : ces types
+  sont de toute façon écartés de la catégorisation automatique.
+- **Libellé par défaut** (aucune règle ne s'applique) : NAME et MEMO du fichier joints, ou l'un seul s'il contient
+  l'autre ; le numéro de chèque remplace un NAME absent. Les règles de `banks/fr/bnp.xml`, restaurées le 2026-11-15,
+  ne portent que sur le **QIF** : un relevé OFX de la BNP passe par ce libellé par défaut.
+- **Choix de l'enveloppe** (`AutoCategorizationFunctor`) : semblables du même compte, de la plus récente à la plus
+  ancienne, sans celles laissées à catégoriser ni celles dont l'enveloppe n'est pas valide le mois de l'opération
+  (dates de début et de fin, mois désactivés). Toutes celles du dernier mois et du mois précédent, trois au moins,
+  doivent être dans la même enveloppe, sinon l'opération reste à catégoriser. Quatre essais, du plus strict au plus
+  large : même libellé complet et même signe, même libellé complet, même signe, toutes.
+
+| Constat | Suite donnée |
+|---|---|
+| Chèque ou retrait OFX qu'aucune règle de la banque ne reconnaît (BNP, et toute banque sans règle OFX) : prélèvement au libellé de catégorisation commun `CHEQUE`, rangé d'office dans l'enveloppe des derniers chèques ; retrait rangé d'après les retraits au même endroit | **corrigé** (`621008520`), décision de Matthieu : règle commune à toutes les banques, type OFX `CHECK` → chèque, `ATM` → retrait, laissés à catégoriser. Les règles des banques gardent la priorité, un relevé de carte garde son type ; nouveaux imports seulement (`BANK_CONFIG_VERSION` inchangé). Les 36 tests de `specificbanks` restent verts |
+| Semblables avec et sans sous-enveloppe : la sous-enveloppe abandonnée était reprise (sans sous-enveloppe sur la plus récente), ou l'opération restait à catégoriser (sous-enveloppe sur la plus récente seulement) | **corrigé** (`cdbe444bf`), décision de Matthieu : la plus récente décide, dans les deux sens. Deux sous-enveloppes différentes restent une ambiguïté (`testNoAutoCategorizationIfAmbiguityOnSubSeries`) |
+| Opération importée sans aucun libellé : retrouve les opérations prévues et les parts de ventilation (sans libellé de catégorisation), et peut prendre l'enveloppe des opérations prévues du compte ; `isValid` teste `PLANNED` sur l'opération importée au lieu de la semblable | **figé**, décision de Matthieu : rare, et sans effet probable (plusieurs enveloppes prévues sur un compte se contredisent) |
+| Après un changement d'enveloppe, il faut en ranger trois à la main ; une seule semblable dans une autre enveloppe, le mois même ou le précédent, bloque | voulu (`testTakesThreeLastTransactions`) : une ambiguïté laisse à catégoriser |
+| Le libellé complet passe avant le signe : un crédit au libellé identique à un débit suit le débit | **limite figée** |
+| Un mois écrit en lettres reste dans le libellé de catégorisation : `SALAIRE JANVIER` ne retrouve pas `SALAIRE FEVRIER` | **limite figée**, piste notée dans [idees-ameliorations.md](idees-ameliorations.md) |
+| Les libellés dont chaque mot contient un chiffre (`2_AUCHAN`, `7ELEVEN`) ont tous le libellé de catégorisation vide, donc sont semblables ; accents gardés (`ÉLECTRICITÉ` ≠ `ELECTRICITE`) | **limites figées** |
+| `Series.ACTIVE` (élément de projet désactivé) n'est pas lu | **limite figée** : aucun projet chez Matthieu |
+| Une opération déjà rangée à l'import compte parmi les « catégorisées automatiquement » du message de fin | sans effet : seule la synchro, coupée, apporte une enveloppe à l'import |
+
+L'aide de `bv_website` ne décrit pas la règle (la 3.0 annonce seulement que la saisie « classe automatiquement les
+opérations sur la base des opérations existantes »). Les tests fonctionnels (`AutoCategorizationTest`, 9 tests) passent
+tous par la banque « Autre ».
+
+Suites complètes de `bv_desktop` : 1 182 tests verts avant le lot (3 min 43) ; 1 230 après les corrections (2 min 55),
+avec une erreur instable déjà connue, `ProjectManagementTest` (`createFirstProject` introuvable), verte deux fois sur
+deux relancée seule.
+
+Apprentissages du lot :
+- **Les imports OFX des tests fonctionnels passent tous par la banque « Autre »** (`OfxBuilder` : banque générique sauf
+  `BANKID` connu), dont les règles reconnaissent chèques et retraits. Les règles OFX propres à une banque ne sont
+  exercées que par `specificbanks`, sur des fichiers d'exemple anciens ; une banque sans règle OFX, aucune.
+- Le libellé de catégorisation est fixé une fois pour toutes à l'import : renommer une opération ne le change pas
+  (`TransactionEditionTest.testRenamingTransactionsPreservesAutoCategorization`), et les parts de ventilation et les
+  opérations prévues n'en ont pas (`SplitTransactionDialog` ne le copie pas).
+- Pour tester les libellés sans IHM : dépôt avec les constantes (`DesktopModel.get().getConstants()`),
+  `TransactionAnalyzerFactory.load(classLoader, BANK_CONFIG_VERSION, …)`, puis `processTransactions(idBanque, …)` sur
+  des opérations créées comme `ImportSession.createTransactions` (textes en majuscules, `IMPORT_TYPE` OFX). L'id de
+  banque se lit dans `banks/**/*.xml` (`<bank … id=…>`).
+- Le choix d'enveloppe se teste sur le dépôt d'`AllTriggersTestCase`, qui crée les opérations prévues : elles comptent
+  (cas du libellé vide).

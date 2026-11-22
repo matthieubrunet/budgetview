@@ -38,6 +38,18 @@ Un défaut avéré qui bloque l'usage ne va pas ici : il se corrige tout de suit
 - **Piste** : un fichier de propriétés par extension (`extension=ofx`, `mime-type`, `description`) passé par
   `--file-associations`, puis essayer glisser-déposer et « Ouvrir avec », appli ouverte et fermée.
 
+### Catégorisation automatique : un mois écrit en lettres empêche de retrouver les semblables
+
+- **Constaté le 2026-11-22** (tests unitaires, lot G5) : une opération importée prend l'enveloppe de ses semblables,
+  reconnues par leur libellé dont on retire les mots qui contiennent un chiffre (dates, numéros, références). Un mot
+  qui change chaque mois sans chiffre reste : « VIR SEPA RECU /DE ACME /MOTIF SALAIRE JANVIER 2024 » donne « … SALAIRE
+  JANVIER », qui ne retrouve pas « … SALAIRE FEVRIER ». Le virement reste à catégoriser tous les mois.
+- **Où regarder** : `Transaction.anonymise` (calcul du libellé de catégorisation, appelé à l'import par
+  `LabelForCategorizationUpdater` et à la saisie par `TransactionCreationPanel`) ; test
+  `DefaultTransactionAnalyzerTest.testMonthWrittenInLettersIsKept`.
+- **Piste** : retirer aussi les noms de mois (français et anglais, abrégés compris). Ne vaut que pour les nouveaux
+  imports, sauf à recalculer le libellé de catégorisation des opérations existantes.
+
 ## Pense-bêtes de l'auteur
 
 Trouvés en audit 5a (2026-11-21) sous forme de tests vides (`fail("…")` seul), supprimés avec eux. Rien n'a été
