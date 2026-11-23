@@ -12,8 +12,10 @@ de code du projet est **Picsou** : on le retrouve dans les noms de classes
 - Remote : `budgetview` (pas `origin`) → `https://github.com/matthieubrunet/budgetview.git`.
 - Branche : `master` (celle du fork, suivie depuis `budgetview/master`).
 - Remote `upstream` → `https://github.com/MarcGuiot/budgetview.git` (dépôt de l'auteur, figé depuis avril 2025).
-- **Pas de licence** sur l'application tant que la PR #2 (Apache 2.0) n'est pas acceptée chez l'auteur :
-  ne rien redistribuer d'ici là. Droits, démarches et licences des sous-projets : [docs/licence.md](docs/licence.md).
+- Licence **Apache 2.0** depuis le 2026-11-22 (PR #2 acceptée par l'auteur, fusionnée dans le fork le 2026-11-23).
+  Droits, démarches et licences des sous-projets : [docs/licence.md](docs/licence.md).
+- Marc accepte d'autres PR, par petits envois : suivi, ordre prévu et façon de les préparer (rejouer les commits
+  sans `CLAUDE.md` ni `docs/`, PR empilées, dépôt Maven à part) dans [docs/contributions-amont.md](docs/contributions-amont.md).
 - Historiquement versionné sous Mercurial (`budgetview/howto/livraison.txt`
   parle encore de `hg`), puis migré vers git.
 
@@ -114,6 +116,7 @@ mvn clean install -DskipTests
 # 3. Une fois (et après tout changement du modèle) : générer les comptes de démo
 #    src/main/resources/demo/demo-{fr,en}.snapshot. Fichiers non versionnés ; sans eux le
 #    bouton « Compte de démo » ne marche pas et les tests du mode démo échouent.
+#    Ne marche sous Java 21 que depuis le 2026-11-23 (--add-opens passés à la JVM lancée par Ant).
 mvn -Pgen-demo install -pl budgetview/bv_desktop -DskipTests
 
 # 4. Livrable dans budgetview/bv_desktop/target/dist : budgetview.jar (classes de bv_desktop, Class-Path
