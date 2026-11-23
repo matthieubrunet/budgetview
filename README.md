@@ -16,3 +16,8 @@ Pour macOS : `./package-mac.sh` (`--build` pour reconstruire le livrable avant) 
 
 Pour linux :
 jpackage --input budgetview/bv_desktop/target/dist --dest version --main-jar budgetview.jar --name budgetview --app-version 6.0.1 --type rpm
+
+## Licence
+
+BudgetView est distribué sous la [licence Apache 2.0](LICENSE).
+Copyright 2008-2019 Marc Guiot et Régis Medina (BudgetView SARL) — voir [NOTICE](NOTICE).
