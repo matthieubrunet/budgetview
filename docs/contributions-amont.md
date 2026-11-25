@@ -9,9 +9,10 @@ par petites PR, une étape à la fois.
 | PR | Contenu | Commits du fork repris | État |
 |---|---|---|---|
 | [#2](https://github.com/MarcGuiot/budgetview/pull/2) | Licence Apache 2.0 | — | fusionnée le 2026-11-22 |
-| [#4](https://github.com/MarcGuiot/budgetview/pull/4) | Clés SSL et fichiers d'IDE retirés, `.gitignore` | `17eb20096` | ouverte le 2026-11-23 |
-| [#5](https://github.com/MarcGuiot/budgetview/pull/5) | Build et tests remis en marche sous JDK 8 | `ad31c4e12` … `c6ae5b53e` | ouverte le 2026-11-23, contient #4 |
-| [#6](https://github.com/MarcGuiot/budgetview/pull/6) | Migration vers Java 21 | `31522623b` … `3cddee094` | ouverte le 2026-11-23, contient #4 et #5 |
+| [#4](https://github.com/MarcGuiot/budgetview/pull/4) | Clés SSL et fichiers d'IDE retirés, `.gitignore` | `17eb20096` | fusionnée le 2026-11-24 (rebase) |
+| [#5](https://github.com/MarcGuiot/budgetview/pull/5) | Build et tests remis en marche sous JDK 8 | `ad31c4e12` … `c6ae5b53e` | fusionnée le 2026-11-24 (rebase) |
+| [#6](https://github.com/MarcGuiot/budgetview/pull/6) | Migration vers Java 21 | `31522623b` … `3cddee094` | fermée le 2026-11-25 : Marc y avait poussé un commit de fusion (voir Pièges) |
+| [#7](https://github.com/MarcGuiot/budgetview/pull/7) | Migration vers Java 21, renvoi de la #6 | `fcf934c31` … `1041e81d8`, rejoués sur `upstream/master` | ouverte le 2026-11-25 |
 
 [Issue #3](https://github.com/MarcGuiot/budgetview/issues/3) « Continuer BudgetView » : ouverte par Matthieu le 2026-11-21.
 
@@ -52,6 +53,13 @@ Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les en
 
 ## Pièges relevés (2026-11-23)
 
+- **« Update branch » sur une PR empilée** (2026-11-24). Marc fusionne en « Rebase and merge » : les commits des #4 et #5
+  ont pris chez lui de nouveaux identifiants. La #6 contenait encore les anciens : il a cliqué « Update branch », ce qui a
+  poussé un commit de fusion **sur notre branche** `java-21` (les PR acceptent les modifications du mainteneur). Sa
+  résolution remettait en double la section « Développement » du README. Le remède : rejouer les seuls commits de la PR
+  sur `upstream/master` (`git cherry-pick <ancienne base>..<ancien sommet>`), vérifier par `git diff` que l'arbre est
+  identique à l'ancien sommet (dans ce cas, pas besoin de relancer les tests), puis pousser une nouvelle branche et ouvrir une
+  nouvelle PR. **Après chaque fusion chez Marc, rebaser la PR suivante avant qu'il la regarde.**
 - **Empiler les PR.** Le dépôt de Marc n'avait pas de `.gitignore`. Les PR #4 et #5 en créaient chacune un : envoyées
   côte à côte, elles se seraient heurtées chez lui (conflit d'ajout). Chaque PR part donc de la précédente,
   et sa description dit laquelle fusionner d'abord. Tant que la précédente n'est pas fusionnée, GitHub affiche ses
