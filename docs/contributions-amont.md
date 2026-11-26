@@ -13,6 +13,7 @@ par petites PR, une étape à la fois.
 | [#5](https://github.com/MarcGuiot/budgetview/pull/5) | Build et tests remis en marche sous JDK 8 | `ad31c4e12` … `c6ae5b53e` | fusionnée le 2026-11-24 (rebase) |
 | [#6](https://github.com/MarcGuiot/budgetview/pull/6) | Migration vers Java 21 | `31522623b` … `3cddee094` | fermée le 2026-11-25 : Marc y avait poussé un commit de fusion (voir Pièges) |
 | [#7](https://github.com/MarcGuiot/budgetview/pull/7) | Migration vers Java 21, renvoi de la #6 | `fcf934c31` … `1041e81d8`, rejoués sur `upstream/master` | ouverte le 2026-11-25 |
+| [#8](https://github.com/MarcGuiot/budgetview/pull/8) | `AGENTS.md` et notes par thème dans `agents/`, `CLAUDE.md` réduit à `@AGENTS.md` | — (écrits pour l'amont, empilés sur la #7) | ouverte le 2026-11-26 |
 
 [Issue #3](https://github.com/MarcGuiot/budgetview/issues/3) « Continuer BudgetView » : ouverte par Matthieu le 2026-11-21.
 
@@ -23,7 +24,11 @@ Envois envisagés ensuite, dans cet ordre (bilan du 2026-11-23) :
 3. Usage local, suppression du serveur et des licences : **à décider par Marc**, il peut vouloir garder ou
    relancer son serveur. Le commit `9f3cb391e` a été écarté de la PR #6 pour cette raison.
 
-Pas envoyés : `CLAUDE.md` et `docs/`, qui sont des notes de travail propres à ce poste. Le script `package-mac.sh`
+Pas envoyés : le `CLAUDE.md` du fork et `docs/`, qui sont des notes de travail propres à ce poste. Depuis la #8,
+l'amont a son propre `AGENTS.md` (index court) et des notes par thème dans `agents/` : ils décrivent **l'état du dépôt
+de Marc**, pas celui du fork. Chaque PR met à jour ces notes pour ce qu'elle apporte, et un nouveau sujet donne une
+nouvelle note ajoutée à l'index plutôt qu'un ajout dans `AGENTS.md`. Le dossier s'appelle `agents/` et non `docs/`,
+pour ne pas se mêler aux notes du fork ni tomber sous l'exclusion `':!docs'` du rejeu. Le script `package-mac.sh`
 (`dd66c30be`) lui a été proposé dans la description de la #6, à envoyer à part s'il le demande.
 
 ## Préparer une PR
@@ -60,6 +65,9 @@ Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les en
   sur `upstream/master` (`git cherry-pick <ancienne base>..<ancien sommet>`), vérifier par `git diff` que l'arbre est
   identique à l'ancien sommet (dans ce cas, pas besoin de relancer les tests), puis pousser une nouvelle branche et ouvrir une
   nouvelle PR. **Après chaque fusion chez Marc, rebaser la PR suivante avant qu'il la regarde.**
+- **« push declined due to email privacy restrictions »** (2026-11-26). Les commits sont signés de l'adresse
+  professionnelle de Matthieu. Quand l'option GitHub « Block command line pushes that expose my email » est active,
+  le push est refusé et `gh pr create` échoue ensuite (« Head sha can't be blank »). Matthieu l'a désactivée pour la #8.
 - **Empiler les PR.** Le dépôt de Marc n'avait pas de `.gitignore`. Les PR #4 et #5 en créaient chacune un : envoyées
   côte à côte, elles se seraient heurtées chez lui (conflit d'ajout). Chaque PR part donc de la précédente,
   et sa description dit laquelle fusionner d'abord. Tant que la précédente n'est pas fusionnée, GitHub affiche ses
