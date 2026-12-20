@@ -15,6 +15,7 @@ par petites PR, une étape à la fois.
 | [#7](https://github.com/MarcGuiot/budgetview/pull/7) | Migration vers Java 21, renvoi de la #6 | `fcf934c31` … `1041e81d8`, rejoués sur `upstream/master` | fusionnée le 2026-11-29 (rebase) |
 | [#8](https://github.com/MarcGuiot/budgetview/pull/8) | `AGENTS.md` et notes par thème dans `agents/`, `CLAUDE.md` réduit à `@AGENTS.md` | — (écrits pour l'amont) | ouverte le 2026-11-26, rebasée sur `upstream/master` le 2026-12-20 (elle portait encore les commits de la #7) |
 | [#9](https://github.com/MarcGuiot/budgetview/pull/9) | globs : relecture en cp1252 des chaînes `writeJavaString` écrites sous Windows avant Java 18 (JEP 400) | — (ouverte **par Marc**, faite avec Claude) | ouverte le 2026-12-20 ; correctif absent du fork, à reprendre une fois fusionné |
+| [#10](https://github.com/MarcGuiot/budgetview/pull/10) | Usage local seulement : interrupteur `isServerEnabled`, suppression du mobile, du stockage serveur, des envois au support, du bandeau nouvelle version, de la licence et des extensions ; synchro Budgea désactivée, pas supprimée ; note `agents/perimetre-local.md` | `9f3cb391e`, `aa9740caf`, `6a2b98561`, `37f48de6c`, `69a9a539f`, `c98ecdfc6`, `c5c2e9b57`, `b5fe20722`, `f250cc45b` + un commit de notes | ouverte le 2026-12-20, empilée sur la #8 |
 
 [Issue #3](https://github.com/MarcGuiot/budgetview/issues/3) « Continuer BudgetView » : ouverte par Matthieu le 2026-11-21.
 
@@ -41,8 +42,10 @@ Envois envisagés ensuite, dans cet ordre (bilan du 2026-11-23) :
 1. Corrections de comportement : imports CSV, QIF et OFX, totaux du budget, cartes à débit différé,
    catégorisation. Elles sont posées sur le code nettoyé par l'audit : il faudra peut-être les adapter.
 2. Nettoyage de l'audit (environ 85 000 lignes supprimées), par blocs et seulement si Marc en veut.
-3. Usage local, suppression du serveur et des licences : **accepté par Marc** le 2026-12-20 (issue #3). Le commit
-   `9f3cb391e`, écarté de la PR #6 tant que la question était ouverte, peut être envoyé.
+3. Usage local, suppression du serveur et des licences : accepté par Marc le 2026-12-20 (issue #3), **envoyé en
+   #10** le même jour, avant les points 1 et 2 : les commits du 15 et 16 novembre s'appliquaient sans conflit.
+   Restent à proposer à part : la suppression de la synchro Budgea (désactivée seulement) et le nettoyage de
+   `bv_server` (licence, apprentissage de la catégorisation).
 4. Refus des données d'avant la 5.0 : accepté par Marc le même jour.
 
 Pas envoyés : le `CLAUDE.md` du fork et `docs/`, qui sont des notes de travail propres à ce poste. Depuis la #8,
@@ -105,3 +108,5 @@ Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les en
   - #5 sous Zulu 8 : `globs` 873/873. `bv_desktop` : 1 029 tests ; `TimeViewPanelUISpecTest` et
     `SignpostSequenceTest` ont échoué dans la suite complète, puis passé seuls.
   - #6 sous JDK 21 : `globs` 873/873, `bv_desktop` 1 033/1 033, livrable `target/dist` de 12 Mo (18 jars).
+  - #10 sous JDK 21 : `bv_desktop` 1 028/1 028 (5 tests partis avec leur code), alertes javac 87 → 76,
+    `bv_server` compile. `globs` non touché.
