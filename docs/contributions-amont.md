@@ -12,17 +12,38 @@ par petites PR, une étape à la fois.
 | [#4](https://github.com/MarcGuiot/budgetview/pull/4) | Clés SSL et fichiers d'IDE retirés, `.gitignore` | `17eb20096` | fusionnée le 2026-11-24 (rebase) |
 | [#5](https://github.com/MarcGuiot/budgetview/pull/5) | Build et tests remis en marche sous JDK 8 | `ad31c4e12` … `c6ae5b53e` | fusionnée le 2026-11-24 (rebase) |
 | [#6](https://github.com/MarcGuiot/budgetview/pull/6) | Migration vers Java 21 | `31522623b` … `3cddee094` | fermée le 2026-11-25 : Marc y avait poussé un commit de fusion (voir Pièges) |
-| [#7](https://github.com/MarcGuiot/budgetview/pull/7) | Migration vers Java 21, renvoi de la #6 | `fcf934c31` … `1041e81d8`, rejoués sur `upstream/master` | ouverte le 2026-11-25 |
-| [#8](https://github.com/MarcGuiot/budgetview/pull/8) | `AGENTS.md` et notes par thème dans `agents/`, `CLAUDE.md` réduit à `@AGENTS.md` | — (écrits pour l'amont, empilés sur la #7) | ouverte le 2026-11-26 |
+| [#7](https://github.com/MarcGuiot/budgetview/pull/7) | Migration vers Java 21, renvoi de la #6 | `fcf934c31` … `1041e81d8`, rejoués sur `upstream/master` | fusionnée le 2026-11-29 (rebase) |
+| [#8](https://github.com/MarcGuiot/budgetview/pull/8) | `AGENTS.md` et notes par thème dans `agents/`, `CLAUDE.md` réduit à `@AGENTS.md` | — (écrits pour l'amont) | ouverte le 2026-11-26, rebasée sur `upstream/master` le 2026-12-20 (elle portait encore les commits de la #7) |
+| [#9](https://github.com/MarcGuiot/budgetview/pull/9) | globs : relecture en cp1252 des chaînes `writeJavaString` écrites sous Windows avant Java 18 (JEP 400) | — (ouverte **par Marc**, faite avec Claude) | ouverte le 2026-12-20 ; correctif absent du fork, à reprendre une fois fusionné |
 
 [Issue #3](https://github.com/MarcGuiot/budgetview/issues/3) « Continuer BudgetView » : ouverte par Matthieu le 2026-11-21.
+
+Matthieu est **contributeur** du dépôt de Marc (droit d'écriture, constaté le 2026-12-20) : il pourrait fusionner ses
+propres PR. Marc a annoncé qu'il ferait une passe sur le code : on continue d'attendre sa relecture, sauf accord
+contraire de sa part.
+
+### Réponses de Marc (issue #3, 2026-12-20)
+
+- **Serveur** : le code du contrôle de licence et de l'apprentissage de la catégorisation (commencé côté serveur)
+  peut être supprimé.
+- **Site** : Marc a réactivé budgetview.fr il y a 2 ou 3 ans et a la main sur le serveur ; il propose les accès
+  (échanges par mail). Matthieu a proposé de corriger d'abord les liens morts, puis, avec son accord, d'annoncer
+  la relance du projet et d'y publier les nouvelles versions.
+- **Formats anciens** : d'accord pour ne garder que la dernière version de sérialisation. Les renommages de types
+  dus à l'obfuscation (`"bb"`/`"ab"` → `csvMapping`) peuvent partir aussi (déjà absents du fork).
+- **Globs** : Marc veut faire passer BudgetView, avec Claude, à **la version de Globs qu'il maintient**, après les
+  nettoyages du fork : il ne veut pas laisser publique une version obsolète de Globs, que les IA prendraient pour
+  modèle. L'allègement du `globs` privé fait par l'audit n'est donc que transitoire. À voir avec lui : le sort de
+  `splits` et de `saxstack`, fondus dans le `globs` du fork. Matthieu lui a demandé par mail (2026-12-20) s'il
+  préfère la bibliothèque complète suivie à jour ou les seules fonctions utiles : réponse en attente.
 
 Envois envisagés ensuite, dans cet ordre (bilan du 2026-11-23) :
 1. Corrections de comportement : imports CSV, QIF et OFX, totaux du budget, cartes à débit différé,
    catégorisation. Elles sont posées sur le code nettoyé par l'audit : il faudra peut-être les adapter.
 2. Nettoyage de l'audit (environ 85 000 lignes supprimées), par blocs et seulement si Marc en veut.
-3. Usage local, suppression du serveur et des licences : **à décider par Marc**, il peut vouloir garder ou
-   relancer son serveur. Le commit `9f3cb391e` a été écarté de la PR #6 pour cette raison.
+3. Usage local, suppression du serveur et des licences : **accepté par Marc** le 2026-12-20 (issue #3). Le commit
+   `9f3cb391e`, écarté de la PR #6 tant que la question était ouverte, peut être envoyé.
+4. Refus des données d'avant la 5.0 : accepté par Marc le même jour.
 
 Pas envoyés : le `CLAUDE.md` du fork et `docs/`, qui sont des notes de travail propres à ce poste. Depuis la #8,
 l'amont a son propre `AGENTS.md` (index court) et des notes par thème dans `agents/` : ils décrivent **l'état du dépôt
