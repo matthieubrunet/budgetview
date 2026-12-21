@@ -90,6 +90,13 @@ Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les en
   sur `upstream/master` (`git cherry-pick <ancienne base>..<ancien sommet>`), vérifier par `git diff` que l'arbre est
   identique à l'ancien sommet (dans ce cas, pas besoin de relancer les tests), puis pousser une nouvelle branche et ouvrir une
   nouvelle PR. **Après chaque fusion chez Marc, rebaser la PR suivante avant qu'il la regarde.**
+- **Récidive sur la #10** (2026-12-21). Après la fusion de la #9, la #10 était restée empilée sur l'ancienne base :
+  Marc a cliqué « Update branch », son commit de fusion `3f12f056e` est arrivé sur `local-seulement`, et il n'a
+  plus pu la mettre sur `master` (« Rebase and merge » ne rejoue pas une fusion). Même remède que pour la #6 :
+  rejouer les commits propres sur `upstream/master` (`git cherry-pick <base>..<sommet sans la fusion>`), vérifier
+  `git diff` vide contre l'ancien sommet, nouvelle branche, nouvelle PR (#11), fermer l'ancienne. Le seul vrai
+  remède est préventif : **dès qu'une PR de l'amont est fusionnée, rebaser les PR encore ouvertes** sans attendre
+  que Marc les regarde.
 - **« push declined due to email privacy restrictions »** (2026-11-26). Les commits sont signés de l'adresse
   professionnelle de Matthieu. Quand l'option GitHub « Block command line pushes that expose my email » est active,
   le push est refusé et `gh pr create` échoue ensuite (« Head sha can't be blank »). Matthieu l'a désactivée pour la #8.
