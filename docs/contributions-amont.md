@@ -16,7 +16,9 @@ par petites PR, une étape à la fois.
 | [#8](https://github.com/MarcGuiot/budgetview/pull/8) | `AGENTS.md` et notes par thème dans `agents/`, `CLAUDE.md` réduit à `@AGENTS.md` | — (écrits pour l'amont) | ouverte le 2026-11-26, rebasée sur `upstream/master` le 2026-12-20 (elle portait encore les commits de la #7) |
 | [#9](https://github.com/MarcGuiot/budgetview/pull/9) | globs : relecture en cp1252 des chaînes `writeJavaString` écrites sous Windows avant Java 18 (JEP 400) | — (ouverte **par Marc**, faite avec Claude) | ouverte le 2026-12-20 ; correctif absent du fork, à reprendre une fois fusionné |
 | [#10](https://github.com/MarcGuiot/budgetview/pull/10) | Usage local seulement : interrupteur `isServerEnabled`, suppression du mobile, du stockage serveur, des envois au support, du bandeau nouvelle version, de la licence et des extensions ; synchro Budgea désactivée, pas supprimée ; note `agents/perimetre-local.md` | `9f3cb391e`, `aa9740caf`, `6a2b98561`, `37f48de6c`, `69a9a539f`, `c98ecdfc6`, `c5c2e9b57`, `b5fe20722`, `f250cc45b` + un commit de notes | fermée le 2026-12-21 : Marc ne pouvait pas la mettre sur `master` (son commit de fusion `3f12f056e` poussé sur la branche, même piège que la #6) ; renvoyée en #11 |
-| [#11](https://github.com/MarcGuiot/budgetview/pull/11) | Usage local seulement, renvoi de la #10 | les 10 commits propres de la #10, rejoués sur `upstream/master` (arbre identique, tests non relancés) | ouverte le 2026-12-21 |
+| [#11](https://github.com/MarcGuiot/budgetview/pull/11) | Usage local seulement, renvoi de la #10 | les 10 commits propres de la #10, rejoués sur `upstream/master` (arbre identique, tests non relancés) | fusionnée le 2026-12-21 |
+| [#12](https://github.com/MarcGuiot/budgetview/pull/12) | Bascule Globs (**de Marc**) : `globs` interne remplacé par le Globs public 5.17 (`globs-support`, `globs-gui`, `globs-legacy`) | — | fusionnée le 2026-12-21 ; 1 913 fichiers, a changé les paquets et API sous nos commits |
+| [#13](https://github.com/MarcGuiot/budgetview/pull/13) | Lot 1 des corrections de comportement : tests et corrections des montants, imports OFX, CSV, QIF | 21 commits rejoués (`919806715` … `cf26e4a88`, sans les lots de dates et de budget) + 1 d'adaptation à Globs 5.17 + 1 de notes | ouverte le 2026-12-22, directement sur `upstream/master` |
 
 [Issue #3](https://github.com/MarcGuiot/budgetview/issues/3) « Continuer BudgetView » : ouverte par Matthieu le 2026-11-21.
 
@@ -81,6 +83,23 @@ Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les en
    Descriptions en français, adressées à Marc, **sans la signature « Generated with Claude Code »** (consigne
    de Matthieu ; oubliée sur #4 à #6, puis retirée).
 
+## Rejouer sur la bascule Globs (2026-12-22)
+
+Depuis la #12, les commits du fork ne s'appliquent plus tels quels au niveau du **code** : l'application textuelle
+(`git apply --3way`) passe pour 41 des 47 commits de comportement, mais la compilation casse sur les paquets et API.
+- Paquets : `org.globsframework.model.{Glob,Key,FieldValue}` → `org.globsframework.core.model`, `GlobRepository` et
+  `GlobRepositoryBuilder` → `org.globsframework.ui.model`, exceptions → `core.utils.exceptions`. `GlobList` et
+  `GlobConstants` (`org.globsframework.support`) sont restés.
+- API : `getAll` rend une `List<Glob>` (plus de `.sort(champ)`), `Key.create` → `KeyBuilder.create`, les dates
+  sont des `LocalDate` (plus de `SimpleDateFormat`), les constantes d'énumération se chargent par
+  `GlobConstants.globs(X.values())`.
+- Le `sed` de macOS ne connaît pas `\|` : utiliser `-E`.
+- Une copie de travail neuve n'a pas les comptes de démo (non versionnés) : `mvn -Pgen-demo install -pl
+  budgetview/bv_desktop -DskipTests` avant la suite complète, sinon 5 échecs en mode démo (`LoginTest`,
+  `SignpostSequenceTest`).
+- Reste à envoyer : lots de budget (totaux, soldes, opérations prévues, catégorisation, enveloppes) : 6 commits
+  sur 47 entrent en conflit avec la bascule, à reprendre à la main.
+
 ## Pièges relevés (2026-11-23)
 
 - **« Update branch » sur une PR empilée** (2026-11-24). Marc fusionne en « Rebase and merge » : les commits des #4 et #5
@@ -116,5 +135,6 @@ Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les en
   - #5 sous Zulu 8 : `globs` 873/873. `bv_desktop` : 1 029 tests ; `TimeViewPanelUISpecTest` et
     `SignpostSequenceTest` ont échoué dans la suite complète, puis passé seuls.
   - #6 sous JDK 21 : `globs` 873/873, `bv_desktop` 1 033/1 033, livrable `target/dist` de 12 Mo (18 jars).
+  - #13 sous JDK 21 : `bv_shared` 14/14, `bv_desktop` 1 092 tests (5 échecs en mode démo avant génération des snapshots, 0 après).
   - #10 sous JDK 21 : `bv_desktop` 1 028/1 028 (5 tests partis avec leur code), alertes javac 87 → 76,
     `bv_server` compile. `globs` non touché.
