@@ -97,6 +97,10 @@ Depuis la #12, les commits du fork ne s'appliquent plus tels quels au niveau du 
 - Une copie de travail neuve n'a pas les comptes de démo (non versionnés) : `mvn -Pgen-demo install -pl
   budgetview/bv_desktop -DskipTests` avant la suite complète, sinon 5 échecs en mode démo (`LoginTest`,
   `SignpostSequenceTest`).
+- **Auditer la PR avant de l'envoyer** (`/audit upstream/master` depuis la copie de travail). Pour la #13, il a trouvé
+  une régression que les tests du lot ne voyaient pas : `extractAmount` lisait « 12,50 (EUR) » comme négatif (les
+  parenthèses n'étaient testées qu'autour de chiffres). Corrigé dans la PR (`c5eb84873`), avec le séparateur CSV
+  face à un guillemet isolé. Un test qui fige un comportement doit aussi couvrir ses cas voisins.
 - Reste à envoyer : lots de budget (totaux, soldes, opérations prévues, catégorisation, enveloppes) : 6 commits
   sur 47 entrent en conflit avec la bascule, à reprendre à la main.
 
