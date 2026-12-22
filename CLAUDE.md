@@ -307,6 +307,9 @@ test case ») une classe de test abstraite que surefire ignorerait.
 - Simplification du code ancien (code mort, frameworks forkés, ce que Java 21 fournit, contournements,
   tests) : plan découpé en petits chantiers à cocher dans [docs/audit-code.md](docs/audit-code.md).
   Y cocher chaque chantier terminé et en noter les chiffres dans son journal.
+- Commandes `/audit` et `/audit-fix` (`.claude/commands/`, adaptées de bibliogenius le 2026-12-22) : audit du **diff en cours**
+  (qualité, performance, sécurité) puis application des constats. À ne pas confondre avec le plan `docs/audit-code.md`,
+  qui est le chantier de simplification du code existant.
 - Pistes d'amélioration relevées à l'usage (ergonomie, fonctions) : les noter dans
   [docs/idees-ameliorations.md](docs/idees-ameliorations.md), sans les traiter avant la fin de l'audit.
 
