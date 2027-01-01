@@ -25,12 +25,14 @@ de la 5.01, sans garantie, puisque les serveurs sont morts.
 Déjà débranchés avant cette décision : le menu « Activer les extensions » (supprimé en 6.00) et le
 menu mobile (commenté dans `MenuBarBuilder`).
 
-**Synchro bancaire : désactivée, pas supprimée** (décision de Matthieu, 2026-11-16). Un agrégateur pourrait
-resservir un jour, peut-être dans une offre payante. Le code (`desktop/cloud`, les écrans `ImportCloud*`,
-`budgea/`, `shared.cloud`) et le modèle (`CloudDesktopUser`, `CloudProviderConnection`, champs `PROVIDER_*` de
-`RealAccount`) restent en place. Une reprise demanderait aussi un nouveau serveur : le client envoyait les identifiants
-bancaires directement à Budgea (`BudgeaAPI`, `budgetview.biapi.pro`), mais obtenait son jeton, ses connexions et
-ses relevés par `register.budgetview.fr` (`CloudAPI`), donc par `bv_server`.
+**Synchro bancaire, cloud et mobile : à supprimer** (décision de Matthieu, 2027-01-01 ; remplace celle du
+2026-11-16, « désactivée, pas supprimée »). **Pas encore fait** : le tableau ci-dessus décrit le code actuel.
+Restent à retirer le client (`desktop/cloud`, les écrans `ImportCloud*`, `triggers/cloud`, `budgea/`,
+`shared.cloud`, `shared.mobile`), le modèle (`CloudDesktopUser`, `CloudProviderConnection`, champs `PROVIDER_*`
+de `RealAccount`), les parties cloud et mobile de `bv_server`, `budgetview-android` et les pages du site.
+Le code client dépendait de `bv_server` (jeton, connexions, relevés) : un autre agrégateur demanderait de toute
+façon un nouveau développement, et l'historique git garde l'ancien. Avant de retirer le modèle, vérifier que les
+données qui contiennent ces types se relisent encore.
 
 **Supprimé depuis** (audit du code, chantier 1a, [audit-code.md](audit-code.md)) : l'accès mobile, le
 stockage des données sur le serveur (propriété `budgetview.server.url`), et les envois au support (avis,

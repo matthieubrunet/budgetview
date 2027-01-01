@@ -47,7 +47,7 @@ Envois envisagés ensuite, dans cet ordre (bilan du 2026-11-23) :
 2. Nettoyage de l'audit (environ 85 000 lignes supprimées), par blocs et seulement si Marc en veut.
 3. Usage local, suppression du serveur et des licences : accepté par Marc le 2026-12-20 (issue #3), **envoyé en
    #10** le même jour, avant les points 1 et 2 : les commits du 15 et 16 novembre s'appliquaient sans conflit.
-   Restent à proposer à part : la suppression de la synchro Budgea (désactivée seulement) et le nettoyage de
+   Restent à proposer à part : la suppression de la synchro Budgea, du cloud et du mobile (décidée le 2027-01-01, voir perimetre-local.md) et le nettoyage de
    `bv_server` (licence, apprentissage de la catégorisation).
 4. Refus des données d'avant la 5.0 : accepté par Marc le même jour.
 
