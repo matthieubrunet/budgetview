@@ -58,6 +58,23 @@ nouvelle note ajoutée à l'index plutôt qu'un ajout dans `AGENTS.md`. Le dossi
 pour ne pas se mêler aux notes du fork ni tomber sous l'exclusion `':!docs'` du rejeu. Le script `package-mac.sh`
 (`dd66c30be`) lui a été proposé dans la description de la #6, à envoyer à part s'il le demande.
 
+### Réponses de Marc sur le site et Globs (reçues le 2027-01-01)
+
+- **Globs** : la partie liée à GlobsFramework utilise maintenant la version publique, et Marc souhaite la garder
+  ainsi (référencement, jeux de données de finetuning). Pas d'objection au reste. Marc annonce un autre commit de
+  ménage, et demande ce qu'on pense de supprimer le cloud et le mobile (décidé ici, voir perimetre-local.md).
+- **Publication du site** : `siteweaver` fonctionne de nouveau chez Marc (module supprimé du fork, présent sur
+  `upstream/master`) : la lancer depuis une copie de ce dépôt.
+  ```sh
+  mvn -q -pl siteweaver compile exec:java -Dexec.mainClass=com.designup.siteweaver.SiteWeaver \
+    -Dexec.args="budgetview/bv_website/fr/siteweaver.xml ftp.cluster121.hosting.ovh.net www <utilisateur> <mot de passe>"
+  ```
+  L'envoi passe par `FTPClient` (FTP non chiffré), et le mot de passe en argument reste dans l'historique du shell.
+- **Le site en ligne est en avance sur git** (vérifié le 2027-01-01) : la page
+  [À propos](https://www.budgetview.fr/apropos) cite Matthieu, pas `apropos.html` sur `upstream/master`. Avant de
+  publier, obtenir que Marc pousse ses modifications, sinon la publication les efface. Marc laisse toute liberté
+  pour modifier cette mention.
+
 ## Préparer une PR
 
 Les commits du fork mêlent code, `CLAUDE.md` et `docs/` : on ne peut pas les envoyer tels quels. Pour chaque PR :
