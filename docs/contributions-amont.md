@@ -19,6 +19,7 @@ par petites PR, une étape à la fois.
 | [#11](https://github.com/MarcGuiot/budgetview/pull/11) | Usage local seulement, renvoi de la #10 | les 10 commits propres de la #10, rejoués sur `upstream/master` (arbre identique, tests non relancés) | fusionnée le 2026-12-21 |
 | [#12](https://github.com/MarcGuiot/budgetview/pull/12) | Bascule Globs (**de Marc**) : `globs` interne remplacé par le Globs public 5.17 (`globs-support`, `globs-gui`, `globs-legacy`) | — | fusionnée le 2026-12-21 ; 1 913 fichiers, a changé les paquets et API sous nos commits |
 | [#13](https://github.com/MarcGuiot/budgetview/pull/13) | Lot 1 des corrections de comportement : tests et corrections des montants, imports OFX, CSV, QIF | 21 commits rejoués (`919806715` … `cf26e4a88`, sans les lots de dates et de budget) + 1 d'adaptation à Globs 5.17 + 1 de notes | ouverte le 2026-12-22, directement sur `upstream/master` |
+| [#14](https://github.com/MarcGuiot/budgetview/pull/14) | Livrable : `slf4j-api` inclus dans `dist/lib`, sans quoi l'application de son `master` ne démarre pas depuis la bascule Globs | 1 commit écrit pour l'amont | ouverte le 2027-01-01 |
 
 [Issue #3](https://github.com/MarcGuiot/budgetview/issues/3) « Continuer BudgetView » : ouverte par Matthieu le 2026-11-21.
 
@@ -74,6 +75,18 @@ pour ne pas se mêler aux notes du fork ni tomber sous l'exclusion `':!docs'` du
   [À propos](https://www.budgetview.fr/apropos) cite Matthieu, pas `apropos.html` sur `upstream/master`. Avant de
   publier, obtenir que Marc pousse ses modifications, sinon la publication les efface. Marc laisse toute liberté
   pour modifier cette mention.
+
+## Relecture des données par le `master` de Marc (vérifiée le 2027-01-01)
+
+Sur une copie de la sauvegarde du 2026-11-22, relecture comparée champ par champ avec le fork (`93a1fda25` contre
+`feb9bc3ee`). Les 26 194 enregistrements du fork sont retrouvés. Écarts : l'URL d'une banque (`BankEntity` V2, correctif
+du fork à envoyer), un enregistrement `synchro` que le fork a supprimé, et le type des dates (même jour).
+Après recalcul à l'ouverture : opérations réelles, soldes et contenu des budgets identiques ; 15 opérations prévues
+changent de jour (cause non vérifiée). **L'écriture n'est pas testée** : relecture par le fork de données enregistrées par l'amont.
+
+Pour suivre le Globs public, on ne rebase pas le fork (environ 460 conflits à la fusion à blanc) : on repart de
+`upstream/master` et on y rapporte ce qui manque (notes et scripts, corrections de comportement, suppression du cloud
+et du mobile, puis nettoyage de l'audit par blocs).
 
 ## Préparer une PR
 
